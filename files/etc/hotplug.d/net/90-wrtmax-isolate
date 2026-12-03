@@ -1,0 +1,17 @@
+#!/bin/sh
+# Isolate Wi-Fi AP ports on br-lan so wireless clients reach only the uplink
+# (wired client ports are isolated by /etc/init.d/wrtmax-net).
+[ "$ACTION" = "add" ] || exit 0
+case "$INTERFACE" in
+	phy*-ap*|wlan*) ;;
+	*) exit 0 ;;
+esac
+(
+	i=0
+	while [ $i -lt 8 ]; do
+		sleep 2
+		f="/sys/class/net/br-lan/brif/$INTERFACE/isolated"
+		[ -w "$f" ] && { echo 1 > "$f"; break; }
+		i=$((i + 1))
+	done
+) >/dev/null 2>&1 &

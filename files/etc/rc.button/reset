@@ -1,0 +1,18 @@
+#!/bin/sh
+# WrtMax reset button handler
+#  locked   (Quick Setup > More Settings)  -> button ignored
+#  unlocked: released after >=1 s -> wifi reload ; released after >=10 s -> factory reset
+[ "$ACTION" = "released" ] || exit 0
+[ "$(uci -q get wrtmax.main.reset_lock)" = "1" ] && {
+	logger -t wrtmax-reset "reset button ignored (protection ON)"
+	exit 0
+}
+SEEN="${SEEN:-0}"
+if [ "$SEEN" -ge 10 ]; then
+	logger -t wrtmax-reset "10 s press - factory reset"
+	firstboot -y && reboot
+elif [ "$SEEN" -ge 1 ]; then
+	logger -t wrtmax-reset "1 s press - wifi reload"
+	wifi reload
+fi
+exit 0

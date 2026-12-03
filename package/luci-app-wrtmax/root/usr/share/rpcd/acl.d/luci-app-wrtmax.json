@@ -1,0 +1,7 @@
+{
+	"luci-app-wrtmax": {
+		"description": "Grant access to WrtMax Quick Setup",
+		"read":  { "uci": [ "wrtmax", "network", "wireless", "dhcp" ], "file": { "/tmp/wrtmax-metrics.json": [ "read" ] } },
+		"write": { "uci": [ "wrtmax" ] }
+	}
+}

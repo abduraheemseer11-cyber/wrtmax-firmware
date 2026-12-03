@@ -1,0 +1,42 @@
+<%+header%>
+<h2 class="wm-title"><%:Dashboard%></h2>
+<div id="wm-dash" class="wm-grid">
+	<div class="wm-card"><h3>CPU</h3><p class="wm-big" id="d-cpu">-</p><small id="d-load"></small></div>
+	<div class="wm-card"><h3>Memory used</h3><p class="wm-big" id="d-mem">-</p><small id="d-memtxt"></small></div>
+	<div class="wm-card"><h3>Temperature</h3><p class="wm-big" id="d-temp">-</p><small>SoC sensor (if present)</small></div>
+	<div class="wm-card"><h3>Wi-Fi clients</h3><p class="wm-big" id="d-cli">-</p><small id="d-eco"></small></div>
+</div>
+<div class="wm-card">
+	<h3>Switch ports</h3>
+	<div class="wm-scroll"><table class="wm-table"><thead><tr><th>Port</th><th>Link</th><th>Errors / poll</th><th>State</th></tr></thead>
+	<tbody id="d-ports"><tr><td colspan="4">Waiting for wrtmax-guard…</td></tr></tbody></table></div>
+</div>
+<script type="text/javascript">
+(function () {
+	var url = '<%=luci.dispatcher.build_url("admin/wrtmax/metrics")%>';
+	function $(i) { return document.getElementById(i); }
+	function td(t) { var e = document.createElement('td'); e.textContent = t; return e; }
+	function tick() {
+		fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (m) {
+			if (m.error) { $('d-ports').innerHTML = ''; var tr = document.createElement('tr'); var c = td(m.error); c.colSpan = 4; tr.appendChild(c); $('d-ports').appendChild(tr); return; }
+			$('d-cpu').textContent = m.cpu + ' %';
+			$('d-load').textContent = 'load ' + m.load.join(' / ');
+			var used = Math.round(100 * (m.mem_total_kb - m.mem_avail_kb) / m.mem_total_kb);
+			$('d-mem').textContent = used + ' %';
+			$('d-memtxt').textContent = Math.round((m.mem_total_kb - m.mem_avail_kb) / 1024) + ' / ' + Math.round(m.mem_total_kb / 1024) + ' MB';
+			$('d-temp').textContent = m.temp_c === null ? 'n/a' : m.temp_c + ' °C';
+			$('d-cli').textContent = m.clients;
+			$('d-eco').textContent = m.eco ? 'Eco mode active' : (m.idle_seconds ? 'idle ' + Math.round(m.idle_seconds / 60) + ' min' : 'Full power');
+			var tb = $('d-ports'); tb.innerHTML = '';
+			m.ports.forEach(function (p) {
+				var tr = document.createElement('tr');
+				tr.appendChild(td(p.port)); tr.appendChild(td(p.link ? 'up' : 'down'));
+				tr.appendChild(td(p.err_delta)); tr.appendChild(td(p.disabled ? 'DISABLED (errors)' : 'ok'));
+				tb.appendChild(tr);
+			});
+		}).catch(function () {});
+	}
+	tick(); setInterval(tick, 3000);
+})();
+</script>
+<%+footer%>

@@ -1,0 +1,68 @@
+#!/bin/sh
+# WrtMax first-boot services, firewall and web security
+
+# --- uhttpd: only 80 + 443, 80 redirects to 443 ---
+uci set uhttpd.main.listen_http='0.0.0.0:80'
+uci set uhttpd.main.listen_https='0.0.0.0:443'
+uci set uhttpd.main.redirect_https='1'
+uci set uhttpd.main.rfc1918_filter='0'
+uci commit uhttpd
+
+# --- firewall: flow offloading + input lockdown ---
+uci set firewall.@defaults[0].flow_offloading='1'
+uci set firewall.@defaults[0].input='REJECT'
+# lan zone: input REJECT, explicit allows below
+for z in $(uci -q show firewall | sed -n "s/^firewall\.\(@zone\[[0-9]*\]\)\.name='lan'/\1/p"); do
+	uci set firewall.$z.input='REJECT'
+done
+add_rule() { # name proto port [enabled]
+	uci set firewall.$1=rule
+	uci set firewall.$1.name="WrtMax-$1"
+	uci set firewall.$1.src='lan'
+	uci set firewall.$1.proto="$2"
+	[ -n "$3" ] && uci set firewall.$1.dest_port="$3"
+	uci set firewall.$1.target='ACCEPT'
+	uci set firewall.$1.enabled="${4:-1}"
+}
+add_rule http  tcp 80
+add_rule https tcp 443
+add_rule snmp  udp 161
+add_rule ssh   tcp 22 0          # disabled by default; enable in Network > Firewall
+add_rule ping  icmp ''
+uci set firewall.ping.icmp_type='echo-request'
+# block local DNS completely (MikroTik handles DNS / hotspot interception)
+uci set firewall.wrtmax_dns=rule
+uci set firewall.wrtmax_dns.name='WrtMax-block-dns'
+uci set firewall.wrtmax_dns.src='*'
+uci set firewall.wrtmax_dns.proto='tcp udp'
+uci set firewall.wrtmax_dns.dest_port='53'
+uci set firewall.wrtmax_dns.target='DROP'
+uci set firewall.wrtmax_dns.enabled='1'
+uci commit firewall
+
+# dnsmasq answers nothing (port 0); DHCP stays available if the user enables it
+uci set dhcp.@dnsmasq[0].port='0'
+uci commit dhcp
+
+# --- mini_snmpd ---
+uci -q delete mini_snmpd.@mini_snmpd[0]
+uci set mini_snmpd.snmp=mini_snmpd
+uci set mini_snmpd.snmp.enabled='1'
+uci set mini_snmpd.snmp.ipv6='0'
+uci set mini_snmpd.snmp.community='public'
+uci set mini_snmpd.snmp.contact='WrtMax Firmware Solutions'
+uci set mini_snmpd.snmp.location='WrtMax'
+uci set mini_snmpd.snmp.disks='/overlay'
+uci set mini_snmpd.snmp.interfaces='br-lan'
+uci commit mini_snmpd
+
+# --- system ---
+uci set system.@system[0].hostname='WrtMax-K2'
+uci set system.@system[0].zonename='UTC'
+uci commit system
+
+# --- enable services shipped in this image ---
+for s in wrtmax-net wrtmax-guard usteer mini_snmpd; do
+	[ -x /etc/init.d/$s ] && /etc/init.d/$s enable
+done
+exit 0

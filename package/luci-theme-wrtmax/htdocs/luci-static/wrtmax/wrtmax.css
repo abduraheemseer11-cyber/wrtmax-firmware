@@ -1,0 +1,111 @@
+/* WrtMax theme - layout, login and WrtMax pages.
+   LuCI's own widgets (tables, tabs, forms) come from cascade-base.css
+   (copied from luci-theme-bootstrap at build time by scripts/prepare-theme.sh). */
+:root {
+	--wm-ink: #1d1536; --wm-ink-2: #5d5877;
+	--wm-bg: #f3f2fa; --wm-surface: #ffffff; --wm-line: #dcd8ee;
+	--wm-violet: #2a1560; --wm-purple: #5b2fc9; --wm-blue: #1f6fe5;
+	--wm-ok: #12805c; --wm-err: #b3261e;
+	--wm-side: 248px; --wm-top: 56px;
+	color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+	:root { --wm-ink: #ece9fb; --wm-ink-2: #aaa4c9; --wm-bg: #130d26; --wm-surface: #1d1538;
+	        --wm-line: #34295c; --wm-ok: #4fd1a1; --wm-err: #ff8a80; }
+}
+[hidden] { display: none !important; }
+body.wm-body, body.wm-login {
+	margin: 0; background: var(--wm-bg); color: var(--wm-ink);
+	font: 15px/1.5 "Segoe UI", "Noto Sans", "Noto Sans Arabic", Roboto, Arial, sans-serif;
+}
+.wm-body a { color: var(--wm-blue); }
+
+/* ---- top bar ---- */
+.wm-topbar {
+	position: fixed; inset: 0 0 auto 0; height: var(--wm-top); z-index: 30;
+	display: flex; align-items: center; gap: 12px; padding: 0 14px;
+	background: linear-gradient(90deg, var(--wm-violet), #3b2390 60%, #24409a); color: #fff;
+}
+.wm-brand { display: flex; align-items: center; gap: 10px; color: #fff !important; text-decoration: none; font-weight: 700; font-size: 20px; }
+.wm-brand img { border-radius: 50%; background: #fff; }
+.wm-host { margin-inline-start: auto; opacity: .8; font-size: 13px; }
+.wm-indicators { display: flex; gap: 6px; }
+.wm-burger { width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+	display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 10px; }
+.wm-burger span { display: block; height: 2px; background: #fff; border-radius: 1px; }
+.wm-burger:focus-visible, .wm-btn:focus-visible, .wm-tab:focus-visible, .wm-sidebar a:focus-visible,
+.wm-login input:focus-visible, .wm-field input:focus-visible, .wm-field select:focus-visible { outline: 3px solid #8fb4ff; outline-offset: 2px; }
+
+/* ---- sidebar ---- */
+.wm-shell { padding-top: var(--wm-top); }
+.wm-sidebar {
+	position: fixed; top: var(--wm-top); bottom: 0; inset-inline-start: 0; width: var(--wm-side); overflow-y: auto;
+	background: var(--wm-surface); border-inline-end: 1px solid var(--wm-line); z-index: 20; transition: transform .2s;
+}
+.wm-sidebar ul { list-style: none; margin: 0; padding: 8px 0; }
+.wm-sidebar a { display: block; padding: 11px 20px; color: var(--wm-ink) !important; text-decoration: none; border-inline-start: 4px solid transparent; }
+.wm-sidebar a:hover { background: color-mix(in srgb, var(--wm-purple) 10%, transparent); }
+.wm-sidebar li.active > a, .wm-sidebar a.active { border-inline-start-color: var(--wm-purple); font-weight: 600; background: color-mix(in srgb, var(--wm-purple) 12%, transparent); }
+.wm-group-head::after { content: "\25B8"; float: inline-end; opacity: .6; transition: transform .15s; }
+.wm-group.open > .wm-group-head::after { transform: rotate(90deg); }
+.wm-sub-menu { display: none; padding: 0 !important; background: color-mix(in srgb, var(--wm-purple) 5%, transparent); }
+.wm-group.open > .wm-sub-menu { display: block; }
+.wm-sub-menu a { padding-inline-start: 40px; font-size: 14px; }
+
+.wm-main { margin-inline-start: var(--wm-side); min-height: calc(100vh - var(--wm-top)); padding: 22px; transition: margin .2s; }
+.wm-page { max-width: 980px; }
+.wm-footer { margin-top: 40px; font-size: 12px; color: var(--wm-ink-2); }
+.wm-scrim { display: none; }
+body.wm-nav-collapsed .wm-sidebar { transform: translateX(-100%); }
+[dir="rtl"] body.wm-nav-collapsed .wm-sidebar { transform: translateX(100%); }
+body.wm-nav-collapsed .wm-main { margin-inline-start: 0; }
+
+@media (max-width: 899px) {
+	.wm-sidebar { transform: translateX(-100%); box-shadow: 0 0 24px rgba(0,0,0,.3); }
+	body.wm-nav-open .wm-sidebar { transform: none; }
+	body.wm-nav-open .wm-scrim { display: block; position: fixed; inset: var(--wm-top) 0 0 0; background: rgba(10,5,30,.5); z-index: 15; }
+	.wm-main { margin-inline-start: 0; padding: 14px; }
+	.wm-host { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- WrtMax pages ---- */
+.wm-title { margin: 0 0 16px; font-size: 24px; font-weight: 700; color: var(--wm-ink); }
+.wm-card { background: var(--wm-surface); border: 1px solid var(--wm-line); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+.wm-card h3 { margin: 0 0 8px; font-size: 16px; }
+.wm-status { margin: 0 0 12px; color: var(--wm-ink-2); }
+.wm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.wm-grid .wm-card { margin: 0; }
+.wm-big { margin: 0; font-size: 32px; font-weight: 700; color: var(--wm-purple); }
+.wm-field { display: grid; gap: 4px; margin-bottom: 14px; max-width: 460px; }
+.wm-field label { font-weight: 600; }
+.wm-field small, .wm-check small { color: var(--wm-ink-2); }
+.wm-field input, .wm-field select, .wm-login input {
+	box-sizing: border-box; width: 100%; padding: 9px 10px; border: 1px solid var(--wm-line); border-radius: 6px;
+	background: var(--wm-bg); color: var(--wm-ink); font: inherit;
+}
+.wm-check { margin-bottom: 14px; display: grid; gap: 2px; }
+.wm-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--wm-line); margin: 6px 0 18px; }
+.wm-tab { border: 0; background: transparent; padding: 10px 16px; cursor: pointer; font: inherit; color: var(--wm-ink-2); border-bottom: 3px solid transparent; }
+.wm-tab.active { color: var(--wm-purple); border-bottom-color: var(--wm-purple); font-weight: 600; }
+.wm-actions, .wm-footer-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.wm-btn { display: inline-block; padding: 9px 18px; border: 1px solid var(--wm-line); border-radius: 6px; background: var(--wm-surface);
+	color: var(--wm-ink) !important; font: inherit; cursor: pointer; text-decoration: none; }
+.wm-btn:hover { border-color: var(--wm-purple); }
+.wm-primary { background: var(--wm-purple); border-color: var(--wm-purple); color: #fff !important; }
+.wm-wide { width: 100%; margin-top: 18px; padding: 11px; }
+.wm-alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; border: 1px solid; }
+.wm-ok  { color: var(--wm-ok);  border-color: var(--wm-ok); }
+.wm-err { color: var(--wm-err); border-color: var(--wm-err); }
+.wm-scroll { overflow-x: auto; }
+.wm-table { border-collapse: collapse; width: 100%; }
+.wm-table th, .wm-table td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--wm-line); }
+
+/* ---- login ---- */
+body.wm-login { min-height: 100vh; display: grid; place-items: center; padding: 20px;
+	background: radial-gradient(circle at 20% 10%, #3b2390 0, transparent 45%), radial-gradient(circle at 85% 90%, #1f6fe5 0, transparent 40%), #160d33; }
+.wm-login-box { width: min(380px, 100%); box-sizing: border-box; background: var(--wm-surface); border-radius: 16px; padding: 28px 26px 30px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+.wm-login-box img { display: block; margin: -80px auto 6px; border-radius: 50%; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.wm-login-box h1 { margin: 0; font-size: 30px; color: var(--wm-purple); }
+.wm-login-box .wm-sub { margin: 0 0 18px; color: var(--wm-ink-2); letter-spacing: .5px; }
+.wm-login-box label { display: block; text-align: start; margin: 12px 0 4px; font-weight: 600; }

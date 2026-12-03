@@ -1,0 +1,35 @@
+{%
+	const boardinfo = ubus.call('system', 'board') || {};
+	http.prepare_content('text/html; charset=UTF-8');
+%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#2a1560">
+	<title>{{ striptags(`${boardinfo.hostname ?? 'WrtMax'}${node?.title ? ` - ${node.title}` : ''}`) }} - WrtMax</title>
+	<link rel="icon" href="{{ media }}/logo.png">
+	<link rel="stylesheet" href="{{ media }}/cascade-base.css">
+	<link rel="stylesheet" href="{{ media }}/wrtmax.css">
+	<script src="{{ resource }}/promis.min.js"></script>
+	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+	<script src="{{ resource }}/luci.js"></script>
+</head>
+<body class="wm-body lang_{{ dispatcher.lang }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+	<header class="wm-topbar">
+		<button type="button" class="wm-burger" id="wm-toggle" aria-label="Menu" aria-controls="wm-sidebar" aria-expanded="false">
+			<span></span><span></span><span></span>
+		</button>
+		<a class="wm-brand" href="{{ dispatcher.build_url('admin/wrtmax/quicksetup') }}">
+			<img src="{{ media }}/logo.png" alt="WrtMax" width="36" height="36">
+			<span>WrtMax</span>
+		</a>
+		<div class="wm-host">{{ striptags(boardinfo.hostname ?? '') }}</div>
+		<div id="indicators" class="wm-indicators"></div>
+	</header>
+	<div class="wm-shell">
+		<nav class="wm-sidebar" id="wm-sidebar" aria-label="Main menu"><ul id="wm-menu"></ul></nav>
+		<div class="wm-scrim" id="wm-scrim"></div>
+		<main class="wm-main" id="maincontent">
+			<div class="wm-page">

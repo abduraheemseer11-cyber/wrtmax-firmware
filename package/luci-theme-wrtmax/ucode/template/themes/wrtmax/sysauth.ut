@@ -1,0 +1,29 @@
+{%
+	http.prepare_content('text/html; charset=UTF-8');
+%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#2a1560">
+	<title>WrtMax - Login</title>
+	<link rel="icon" href="{{ media }}/logo.png">
+	<link rel="stylesheet" href="{{ media }}/wrtmax.css">
+</head>
+<body class="wm-login">
+	<form class="wm-login-box" method="post" action="{{ entityencode(http.getenv('REQUEST_URI'), true) }}">
+		<img src="{{ media }}/logo.png" alt="WrtMax Firmware Solutions" width="180" height="180">
+		<h1>WrtMax</h1>
+		<p class="wm-sub">Firmware Solutions</p>
+		{% if (fuser): %}
+		<div class="wm-alert wm-err" role="alert">{{ _('Invalid username and/or password! Please try again.') }}</div>
+		{% endif %}
+		<label for="u">{{ _('Username') }}</label>
+		<input id="u" type="text" name="luci_username" value="{{ entityencode(duser ?? 'root', true) }}" autocomplete="username" autocapitalize="none">
+		<label for="p">{{ _('Password') }}</label>
+		<input id="p" type="password" name="luci_password" autocomplete="current-password" autofocus>
+		<button type="submit" class="wm-btn wm-primary wm-wide">{{ _('Log in') }}</button>
+	</form>
+</body>
+</html>
