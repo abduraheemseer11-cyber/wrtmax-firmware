@@ -44,45 +44,18 @@ p.write_text(s)
 PY
 fi
 
-# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 (تعديل الكود المصدري) -----------
-# هذا هو الحل الرسمي المعتمد في padavan-ng: إحاطة الكود الذي يستخدم addr6 بـ #ifdef HAVE_IPV6
-DNSMASQ_SRC_DIR="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x/src"
-if [[ -d "$DNSMASQ_SRC_DIR" ]]; then
-  echo "Applying surgical patch to dnsmasq source files..."
-  python3 - "$DNSMASQ_SRC_DIR" <<'PY'
-import sys, pathlib, re
-
-src_dir = pathlib.Path(sys.argv[1])
-
-# الملفات التي تحتوي على الكود الذي يستخدم addr6
-target_files = ["option.c", "network.c"]
-
-for fname in target_files:
-    fpath = src_dir / fname
-    if not fpath.is_file():
-        continue
-    text = fpath.read_text(errors='ignore')
-    lines = text.splitlines()
-    out = []
-    inside_ifdef = False
-    for line in lines:
-        # إضافة #ifdef HAVE_IPV6 قبل أي سطر يستخدم addr6
-        if "addr6" in line and not inside_ifdef:
-            out.append("#ifdef HAVE_IPV6")
-            inside_ifdef = True
-        out.append(line)
-        # إغلاق #ifdef بعد نهاية الكتلة (عند رؤية قوس إغلاق أو فاصلة منقوطة)
-        # هذا تقريب بسيط، لكنه فعال لأن الكود المستخدم لـ addr6 عادة ما ينتهي في سطر واحد
-        if inside_ifdef and (";" in line or "}" in line):
-            out.append("#endif")
-            inside_ifdef = False
-    if inside_ifdef:
-        out.append("#endif")
-    fpath.write_text("\n".join(out) + "\n")
-    print(f"Patched {fname}")
-PY
-else
-  echo "WARNING: dnsmasq source directory not found at $DNSMASQ_SRC_DIR"
+# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 (بدون تعديل كود C) ---------------
+# الحل: إضافة -DHAVE_IPV6 إلى COPTS في Makefile لضمان ترجمة الكود بنجاح.
+# بما أن النظام معطل IPv6، فلن يستخدمه dnsmasq وقت التشغيل.
+DNSMASQ_MAKEFILE="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x/Makefile"
+if [[ -f "$DNSMASQ_MAKEFILE" ]]; then
+  echo "Patching dnsmasq Makefile to ensure successful compilation..."
+  if grep -q '^COPTS[[:space:]]*=' "$DNSMASQ_MAKEFILE"; then
+    sed -i '/^COPTS[[:space:]]*=/ s/$/ -DHAVE_IPV6/' "$DNSMASQ_MAKEFILE"
+  else
+    echo 'COPTS = -DHAVE_IPV6' >> "$DNSMASQ_MAKEFILE"
+  fi
+  echo "dnsmasq Makefile patched successfully."
 fi
 
 # ---- 6. Ensure prebuilt MIPS toolchain exists ---------------------------
