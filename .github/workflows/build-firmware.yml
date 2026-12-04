@@ -26,6 +26,11 @@ jobs:
       - name: Checkout WrtMax repository
         uses: actions/checkout@v4
 
+      # Git archives or commits with missing mode bits can make direct ./script.sh
+      # execution fail with exit code 126. Set modes and invoke project scripts via bash.
+      - name: Set build script permissions
+        run: chmod +x scripts/*.sh
+
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -41,32 +46,27 @@ jobs:
       - name: Clone OpenWrt ${{ env.OPENWRT_VERSION }}
         run: git clone --depth 1 --branch "v${OPENWRT_VERSION}" https://github.com/openwrt/openwrt.git openwrt
 
-      - name: Update and install feeds
+      - name: Update and install feeds (packages, luci, routing, telephony)
         working-directory: openwrt
         run: |
+          cat feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
       - name: Inject WrtMax packages, files overlay and config seed
-        run: |
-          chmod +x scripts/inject.sh scripts/check-config.sh
-          ./scripts/inject.sh "$PWD/openwrt"
+        run: bash ./scripts/inject.sh "$PWD/openwrt"
 
       - name: Prepare theme assets
-        run: ./scripts/prepare-theme.sh "$PWD/openwrt"
+        run: bash ./scripts/prepare-theme.sh "$PWD/openwrt"
 
       - name: Apply custom kernel patches
-        run: ./scripts/patch-kernel.sh "$PWD/openwrt"
+        run: bash ./scripts/patch-kernel.sh "$PWD/openwrt"
 
       - name: Generate and verify .config
         working-directory: openwrt
         run: |
           make defconfig
-          # Enforce the requested IPv6-off setting after defconfig has resolved defaults.
-          # The following validation fails loudly if the build system re-enables IPv6.
-          sed -i '/^CONFIG_IPV6=y$/d; /^# CONFIG_IPV6 is not set$/d' .config
-          printf '%s\\n' '# CONFIG_IPV6 is not set' >> .config
-          ../scripts/check-config.sh .
+          bash ../scripts/check-config.sh .
 
       - name: Cache downloads
         uses: actions/cache@v4
@@ -79,15 +79,15 @@ jobs:
         working-directory: openwrt
         run: make download -j8
 
-      - name: Patch wireless-regdb
-        run: ./scripts/patch-regdb.sh "$PWD/openwrt"
+      - name: Patch wireless-regdb (unlock 5 GHz, high TX power)
+        run: bash ./scripts/patch-regdb.sh "$PWD/openwrt"
 
       - name: Compile
         working-directory: openwrt
         run: make -j"$(nproc)" || make -j1 V=s
 
       - name: Collect sysupgrade image only
-        run: ./scripts/collect.sh "$PWD/openwrt" "$OPENWRT_VERSION"
+        run: bash ./scripts/collect.sh "$PWD/openwrt" "$OPENWRT_VERSION"
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
