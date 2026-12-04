@@ -13,22 +13,27 @@ mkdir -p "$WORK" "$OUT"
 
 # ---- 1. Clone / update Padavan source -----------------------------------
 if [[ ! -d "$SRC/.git" ]]; then
+  # استخدام فرع chongshengB الأحدث الذي يدعم أجهزة 8MB
   git clone --depth=1 https://github.com/chongshengB/rt-n56u.git "$SRC"
 else
   git -C "$SRC" fetch --depth=1 origin master
   git -C "$SRC" reset --hard origin/master
 fi
 
-# ---- 2. إصلاح رابط تحميل Go داخل Makefile --------------------------------
+# ---- 2. إنشاء رابط رمزي في المسار الذي تتوقعه أداة البناء ----------------
+echo "Creating symlink from /opt/rt-n56u to $SRC..."
+sudo mkdir -p /opt
+sudo ln -sfn "$SRC" /opt/rt-n56u
+
+# ---- 3. إصلاح رابط تحميل Go داخل Makefile --------------------------------
 TOOLS_MAKEFILE="$SRC/trunk/tools/Makefile"
 if [[ -f "$TOOLS_MAKEFILE" ]]; then
   echo "Fixing Go download URL in tools/Makefile..."
-  # استبدال أي رابط قديم أو معطل بالرابط الرسمي من Google
   sed -i 's#https://studygolang.com/dl/golang/#https://golang.google.cn/dl/#g' "$TOOLS_MAKEFILE"
   sed -i 's#https://gomirrors.org/dl/go/#https://golang.google.cn/dl/#g' "$TOOLS_MAKEFILE"
 fi
 
-# ---- 3. Patch squashfs for GCC 10+ compatibility -------------------------
+# ---- 4. Patch squashfs for GCC 10+ compatibility -------------------------
 SQUASHFS_H="$SRC/trunk/tools/mksquashfs_xz/squashfs-4.3/squashfs-tools/mksquashfs.h"
 if [[ -f "$SQUASHFS_H" ]]; then
   echo "Applying GCC 10+ compatibility patch..."
@@ -42,7 +47,7 @@ p.write_text(s)
 PY
 fi
 
-# ---- 4. Ensure prebuilt MIPS toolchain exists ---------------------------
+# ---- 5. Ensure prebuilt MIPS toolchain exists ---------------------------
 if [[ ! -x "$EXPECTED_GCC" ]]; then
   echo "Downloading prebuilt toolchain..."
   mkdir -p "$TOOLCHAIN_BASE/toolchain-3.4.x"
@@ -51,26 +56,27 @@ if [[ ! -x "$EXPECTED_GCC" ]]; then
   rm -f /tmp/mipsel-toolchain.tar.xz
 fi
 
-# ---- 5. Verify toolchain ------------------------------------------------
+# ---- 6. Verify toolchain ------------------------------------------------
 if ! "$EXPECTED_GCC" --version >/dev/null 2>&1; then
   echo "ERROR: Toolchain cannot execute. Install 32-bit libs." >&2
   exit 1
 fi
 
-# ---- 6. Patch Padavan with WrtMax defaults ------------------------------
+# ---- 7. Patch Padavan with WrtMax defaults ------------------------------
 python3 "$ROOT/scripts/apply_wrtmax.py" "$SRC"
 
-# ---- 7. Sanity-check repo config ----------------------------------------
+# ---- 8. Sanity-check repo config ----------------------------------------
 bash "$ROOT/scripts/validate.sh"
 
-# ---- 8. Build the firmware ----------------------------------------------
-cd "$SRC/trunk"
+# ---- 9. Build the firmware ----------------------------------------------
+# الانتقال إلى المسار الرسمي (الذي هو الآن رابط رمزي)
+cd /opt/rt-n56u/trunk
 chmod +x ./build_firmware_modify ./clear_tree 2>/dev/null || true
 ./clear_tree
 export CFLAGS="-fcommon"
 fakeroot ./build_firmware_modify PSG1218
 
-# ---- 9. Collect the produced image(s) -----------------------------------
+# ---- 10. Collect the produced image(s) ----------------------------------
 mapfile -t images < <(
   find images -maxdepth 1 -type f \( -iname '*.trx' -o -iname '*.bin' \) -print | sort
 )
