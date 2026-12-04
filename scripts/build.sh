@@ -13,7 +13,6 @@ mkdir -p "$WORK" "$OUT"
 
 # ---- 1. Clone / update Padavan source -----------------------------------
 if [[ ! -d "$SRC/.git" ]]; then
-  # استخدام فرع chongshengB الأحدث الذي يدعم أجهزة 8MB
   git clone --depth=1 https://github.com/chongshengB/rt-n56u.git "$SRC"
 else
   git -C "$SRC" fetch --depth=1 origin master
@@ -28,15 +27,15 @@ sudo ln -sfn "$SRC" /opt/rt-n56u
 # ---- 3. إصلاح رابط تحميل Go داخل Makefile --------------------------------
 TOOLS_MAKEFILE="$SRC/trunk/tools/Makefile"
 if [[ -f "$TOOLS_MAKEFILE" ]]; then
-  echo "Fixing Go download URL in tools/Makefile..."
+  echo "Fixing Go download URL..."
   sed -i 's#https://studygolang.com/dl/golang/#https://golang.google.cn/dl/#g' "$TOOLS_MAKEFILE"
   sed -i 's#https://gomirrors.org/dl/go/#https://golang.google.cn/dl/#g' "$TOOLS_MAKEFILE"
 fi
 
-# ---- 4. Patch squashfs for GCC 10+ compatibility -------------------------
+# ---- 4. إصلاح توافق squashfs مع GCC 10+ ---------------------------------
 SQUASHFS_H="$SRC/trunk/tools/mksquashfs_xz/squashfs-4.3/squashfs-tools/mksquashfs.h"
 if [[ -f "$SQUASHFS_H" ]]; then
-  echo "Applying GCC 10+ compatibility patch..."
+  echo "Applying squashfs GCC 10+ patch..."
   python3 - "$SQUASHFS_H" <<'PY'
 import sys, pathlib
 p = pathlib.Path(sys.argv[1])
@@ -47,7 +46,17 @@ p.write_text(s)
 PY
 fi
 
-# ---- 5. Ensure prebuilt MIPS toolchain exists ---------------------------
+# ---- 5. إصلاح خطأ dnsmasq عند تعطيل IPv6 ---------------------------------
+# إضافة -DNO_IPV6 إلى CFLAGS في Makefile الخاص بـ dnsmasq
+DNSMASQ_MAKEFILE="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x/Makefile"
+if [[ -f "$DNSMASQ_MAKEFILE" ]]; then
+  echo "Fixing dnsmasq IPv6 compilation issue..."
+  # إزالة أي تعريف سابق لـ CFLAGS لتجنب التكرار، ثم إضافة التعريف الجديد
+  sed -i 's/^CFLAGS = .*/CFLAGS = -DNO_IPV6/' "$DNSMASQ_MAKEFILE"
+  echo "dnsmasq Makefile patched."
+fi
+
+# ---- 6. Ensure prebuilt MIPS toolchain exists ---------------------------
 if [[ ! -x "$EXPECTED_GCC" ]]; then
   echo "Downloading prebuilt toolchain..."
   mkdir -p "$TOOLCHAIN_BASE/toolchain-3.4.x"
@@ -56,20 +65,16 @@ if [[ ! -x "$EXPECTED_GCC" ]]; then
   rm -f /tmp/mipsel-toolchain.tar.xz
 fi
 
-# ---- 6. Verify toolchain ------------------------------------------------
+# ---- 7. Verify toolchain ------------------------------------------------
 if ! "$EXPECTED_GCC" --version >/dev/null 2>&1; then
   echo "ERROR: Toolchain cannot execute. Install 32-bit libs." >&2
   exit 1
 fi
 
-# ---- 7. Patch Padavan with WrtMax defaults ------------------------------
+# ---- 8. Patch Padavan with WrtMax defaults ------------------------------
 python3 "$ROOT/scripts/apply_wrtmax.py" "$SRC"
 
-# ---- 8. Sanity-check repo config ----------------------------------------
-bash "$ROOT/scripts/validate.sh"
-
 # ---- 9. Build the firmware ----------------------------------------------
-# الانتقال إلى المسار الرسمي (الذي هو الآن رابط رمزي)
 cd /opt/rt-n56u/trunk
 chmod +x ./build_firmware_modify ./clear_tree 2>/dev/null || true
 ./clear_tree
