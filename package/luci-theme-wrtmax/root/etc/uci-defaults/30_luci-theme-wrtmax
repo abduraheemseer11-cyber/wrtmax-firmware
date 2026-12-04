@@ -1,9 +1,0 @@
-#!/bin/sh
-if [ "$PKG_UPGRADE" != 1 ]; then
-	uci batch <<-EOT
-		set luci.themes.WrtMax=/luci-static/wrtmax
-		set luci.main.mediaurlbase=/luci-static/wrtmax
-		commit luci
-	EOT
-fi
-exit 0
