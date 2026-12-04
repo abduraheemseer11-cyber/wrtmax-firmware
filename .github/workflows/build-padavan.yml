@@ -22,9 +22,11 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
+          # تمت إضافة الحزم الناقصة لأدوات autotools والبناء
           sudo apt-get install -y git fakeroot build-essential bc bison flex gawk gettext \
             libncurses5-dev libssl-dev zlib1g-dev python3 python3-docutils unzip xz-utils \
-            libtool-bin cmake pkg-config rsync
+            libtool-bin cmake pkg-config rsync \
+            autopoint automake autoconf liblzma-dev libltdl-dev gperf help2man texinfo cpio
 
       - name: Enable 32-bit architecture and install compatibility libraries
         run: |
