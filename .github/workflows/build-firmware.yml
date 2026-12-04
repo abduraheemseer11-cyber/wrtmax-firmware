@@ -26,9 +26,7 @@ jobs:
       - name: Checkout WrtMax repository
         uses: actions/checkout@v4
 
-      # Git archives or commits with missing mode bits can make direct ./script.sh
-      # execution fail with exit code 126. Set modes and invoke project scripts via bash.
-      - name: Set build script permissions
+      - name: Set script permissions
         run: chmod +x scripts/*.sh
 
       - name: Free disk space
@@ -45,6 +43,9 @@ jobs:
 
       - name: Clone OpenWrt ${{ env.OPENWRT_VERSION }}
         run: git clone --depth 1 --branch "v${OPENWRT_VERSION}" https://github.com/openwrt/openwrt.git openwrt
+
+      - name: Disable IPv6 in OpenWrt Kconfig
+        run: bash ./scripts/disable-ipv6.sh "$PWD/openwrt"
 
       - name: Update and install feeds (packages, luci, routing, telephony)
         working-directory: openwrt
@@ -66,7 +67,7 @@ jobs:
         working-directory: openwrt
         run: |
           make defconfig
-          bash ../scripts/check-config.sh .
+          ../scripts/check-config.sh .
 
       - name: Cache downloads
         uses: actions/cache@v4

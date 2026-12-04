@@ -3,7 +3,7 @@
 #  - blue WAN port merged into LAN  -> 5 LAN ports on br-lan
 #  - each client port in its own switch VLAN (11,12,..) + uplink VLAN 1
 #  - client ports are isolated at the bridge (see /etc/init.d/wrtmax-net)
-#  - RSTP (stp=1 + mstpd), MTU 1600, static 192.168.1.20, DHCP off
+#  - RSTP (stp=1 + ustp), MTU 1600, static 192.168.1.20, DHCP off
 SW=switch0
 LAN_P="$(uci -q get network.@switch_vlan[0].ports)"
 WAN_P="$(uci -q get network.@switch_vlan[1].ports)"

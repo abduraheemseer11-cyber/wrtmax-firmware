@@ -58,3 +58,8 @@ Local build: `make build` (Ubuntu 22.04 with the OpenWrt build dependencies).
 * **Auto-upgrade** needs a reboot (~1 min); it only runs after 6 h with 0 clients, verifies sha256 and `sysupgrade -T`.
 * The profile name `phicomm_k2-v22.4` is the real OpenWrt device name; confirm tag `v24.10.8` exists
   (workflow input `openwrt_version` lets you pick another).
+
+### Build configuration notes
+
+- The build uses OpenWrt's `ustp` package for STP/RSTP; it no longer selects the unavailable `mstpd` package.
+- The build patches OpenWrt's global IPv6 Kconfig default to `n` before `make defconfig`, then verifies that IPv6 and IPv6 userspace packages remain disabled.

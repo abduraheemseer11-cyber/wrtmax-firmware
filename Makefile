@@ -6,13 +6,13 @@ OPENWRT_VERSION ?= 24.10.8
 all: build
 
 build:            ## full local build (clone, feeds, patches, compile)
-	./scripts/build.sh $(OPENWRT_VERSION)
+	bash ./scripts/build.sh $(OPENWRT_VERSION)
 
 inject:           ## copy packages/files/.config into ./openwrt
-	./scripts/inject.sh $(CURDIR)/openwrt
+	bash ./scripts/inject.sh $(CURDIR)/openwrt
 
 check:            ## verify generated .config
-	./scripts/check-config.sh openwrt
+	bash ./scripts/check-config.sh openwrt
 
 lint:             ## syntax-check shell scripts and the C daemon
 	@for f in scripts/*.sh files/etc/uci-defaults/* files/etc/rc.button/reset files/etc/init.d/* \

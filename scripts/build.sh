@@ -8,6 +8,7 @@ OWRT="$ROOT/openwrt"
 
 [ -d "$OWRT/.git" ] || git clone --depth 1 --branch "v$VER" https://github.com/openwrt/openwrt.git "$OWRT"
 cd "$OWRT"
+bash "$ROOT/scripts/disable-ipv6.sh" "$OWRT"
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 bash "$ROOT/scripts/inject.sh" "$OWRT"
