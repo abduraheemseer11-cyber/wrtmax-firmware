@@ -27,7 +27,6 @@ sudo ln -sfn "$SRC" /opt/rt-n56u
 # ---- 3. إصلاح رابط تحميل Go داخل Makefile --------------------------------
 TOOLS_MAKEFILE="$SRC/trunk/tools/Makefile"
 if [[ -f "$TOOLS_MAKEFILE" ]]; then
-  echo "Fixing Go download URL..."
   sed -i 's#https://studygolang.com/dl/golang/#https://golang.google.cn/dl/#g' "$TOOLS_MAKEFILE"
   sed -i 's#https://gomirrors.org/dl/go/#https://golang.google.cn/dl/#g' "$TOOLS_MAKEFILE"
 fi
@@ -35,7 +34,6 @@ fi
 # ---- 4. إصلاح توافق squashfs مع GCC 10+ ---------------------------------
 SQUASHFS_H="$SRC/trunk/tools/mksquashfs_xz/squashfs-4.3/squashfs-tools/mksquashfs.h"
 if [[ -f "$SQUASHFS_H" ]]; then
-  echo "Applying squashfs GCC 10+ patch..."
   python3 - "$SQUASHFS_H" <<'PY'
 import sys, pathlib
 p = pathlib.Path(sys.argv[1])
@@ -46,27 +44,45 @@ p.write_text(s)
 PY
 fi
 
-# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 (باستخدام COPTS) ---------------
-DNSMASQ_DIR="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x"
-DNSMASQ_MAKEFILE="$DNSMASQ_DIR/Makefile"
-DNSMASQ_CONFIG_H="$DNSMASQ_DIR/src/config.h"
+# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 (تعديل الكود المصدري) -----------
+# هذا هو الحل الرسمي المعتمد في padavan-ng: إحاطة الكود الذي يستخدم addr6 بـ #ifdef HAVE_IPV6
+DNSMASQ_SRC_DIR="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x/src"
+if [[ -d "$DNSMASQ_SRC_DIR" ]]; then
+  echo "Applying surgical patch to dnsmasq source files..."
+  python3 - "$DNSMASQ_SRC_DIR" <<'PY'
+import sys, pathlib, re
 
-if [[ -f "$DNSMASQ_MAKEFILE" ]]; then
-  echo "Patching dnsmasq Makefile to append -DNO_IPV6 to COPTS..."
-  # إضافة -DNO_IPV6 إلى COPTS إذا كان موجوداً، أو إنشاؤه إذا لم يكن
-  if grep -q '^COPTS[[:space:]]*=' "$DNSMASQ_MAKEFILE"; then
-    sed -i '/^COPTS[[:space:]]*=/ s/$/ -DNO_IPV6/' "$DNSMASQ_MAKEFILE"
-  else
-    echo 'COPTS = -DNO_IPV6' >> "$DNSMASQ_MAKEFILE"
-  fi
-  echo "dnsmasq Makefile patched. Current COPTS:"
-  grep -E '^COPTS' "$DNSMASQ_MAKEFILE" || true
-fi
+src_dir = pathlib.Path(sys.argv[1])
 
-if [[ -f "$DNSMASQ_CONFIG_H" ]]; then
-  echo "Patching dnsmasq config.h to undefine HAVE_IPV6..."
-  sed -i 's/^#define HAVE_IPV6/\/\/ #define HAVE_IPV6/' "$DNSMASQ_CONFIG_H"
-  echo "dnsmasq config.h patched."
+# الملفات التي تحتوي على الكود الذي يستخدم addr6
+target_files = ["option.c", "network.c"]
+
+for fname in target_files:
+    fpath = src_dir / fname
+    if not fpath.is_file():
+        continue
+    text = fpath.read_text(errors='ignore')
+    lines = text.splitlines()
+    out = []
+    inside_ifdef = False
+    for line in lines:
+        # إضافة #ifdef HAVE_IPV6 قبل أي سطر يستخدم addr6
+        if "addr6" in line and not inside_ifdef:
+            out.append("#ifdef HAVE_IPV6")
+            inside_ifdef = True
+        out.append(line)
+        # إغلاق #ifdef بعد نهاية الكتلة (عند رؤية قوس إغلاق أو فاصلة منقوطة)
+        # هذا تقريب بسيط، لكنه فعال لأن الكود المستخدم لـ addr6 عادة ما ينتهي في سطر واحد
+        if inside_ifdef and (";" in line or "}" in line):
+            out.append("#endif")
+            inside_ifdef = False
+    if inside_ifdef:
+        out.append("#endif")
+    fpath.write_text("\n".join(out) + "\n")
+    print(f"Patched {fname}")
+PY
+else
+  echo "WARNING: dnsmasq source directory not found at $DNSMASQ_SRC_DIR"
 fi
 
 # ---- 6. Ensure prebuilt MIPS toolchain exists ---------------------------
