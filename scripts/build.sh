@@ -46,27 +46,27 @@ p.write_text(s)
 PY
 fi
 
-# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 (الإضافة وليس الاستبدال) --------
-DNSMASQ_MAKEFILE="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x/Makefile"
-if [[ -f "$DNSMASQ_MAKEFILE" ]]; then
-  echo "Patching dnsmasq Makefile to append -DNO_IPV6 to CFLAGS..."
-  
-  # إذا كان CFLAGS موجوداً، أضف -DNO_IPV6 إليه. وإلا، أنشئ CFLAGS جديداً.
-  if grep -q '^CFLAGS[[:space:]]*=' "$DNSMASQ_MAKEFILE"; then
-    sed -i '/^CFLAGS[[:space:]]*=/ s/$/ -DNO_IPV6/' "$DNSMASQ_MAKEFILE"
-  else
-    echo 'CFLAGS = -DNO_IPV6' >> "$DNSMASQ_MAKEFILE"
-  fi
+# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 (باستخدام COPTS) ---------------
+DNSMASQ_DIR="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x"
+DNSMASQ_MAKEFILE="$DNSMASQ_DIR/Makefile"
+DNSMASQ_CONFIG_H="$DNSMASQ_DIR/src/config.h"
 
-  # بعض الإصدارات تستخدم COPTS بدلاً من CFLAGS، لذا نضيفه هناك أيضاً إذا وجد.
+if [[ -f "$DNSMASQ_MAKEFILE" ]]; then
+  echo "Patching dnsmasq Makefile to append -DNO_IPV6 to COPTS..."
+  # إضافة -DNO_IPV6 إلى COPTS إذا كان موجوداً، أو إنشاؤه إذا لم يكن
   if grep -q '^COPTS[[:space:]]*=' "$DNSMASQ_MAKEFILE"; then
     sed -i '/^COPTS[[:space:]]*=/ s/$/ -DNO_IPV6/' "$DNSMASQ_MAKEFILE"
+  else
+    echo 'COPTS = -DNO_IPV6' >> "$DNSMASQ_MAKEFILE"
   fi
-  
-  echo "dnsmasq Makefile patched successfully."
-  grep -E '^(CFLAGS|COPTS)' "$DNSMASQ_MAKEFILE" || true
-else
-  echo "WARNING: dnsmasq Makefile not found at $DNSMASQ_MAKEFILE"
+  echo "dnsmasq Makefile patched. Current COPTS:"
+  grep -E '^COPTS' "$DNSMASQ_MAKEFILE" || true
+fi
+
+if [[ -f "$DNSMASQ_CONFIG_H" ]]; then
+  echo "Patching dnsmasq config.h to undefine HAVE_IPV6..."
+  sed -i 's/^#define HAVE_IPV6/\/\/ #define HAVE_IPV6/' "$DNSMASQ_CONFIG_H"
+  echo "dnsmasq config.h patched."
 fi
 
 # ---- 6. Ensure prebuilt MIPS toolchain exists ---------------------------
