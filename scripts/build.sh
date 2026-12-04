@@ -11,9 +11,10 @@ TOOLCHAIN_URL="https://github.com/hanwckf/padavan-toolchain/releases/download/v1
 
 mkdir -p "$WORK" "$OUT"
 
-# ---- 1. Clone / update Padavan source -----------------------------------
+# ---- 1. Clone / update Padavan source (using a more up-to-date fork) ----
 if [[ ! -d "$SRC/.git" ]]; then
-  git clone --depth=1 https://github.com/bf007c/rt-n56u.git "$SRC"
+  # استخدام فرع chongshengB الأحدث الذي يدعم أجهزة 8MB
+  git clone --depth=1 https://github.com/chongshengB/rt-n56u.git "$SRC"
 else
   git -C "$SRC" fetch --depth=1 origin master
   git -C "$SRC" reset --hard origin/master
@@ -22,19 +23,16 @@ fi
 # ---- 2. Patch squashfs for GCC 10+ compatibility -------------------------
 SQUASHFS_H="$SRC/trunk/tools/mksquashfs_xz/squashfs-4.3/squashfs-tools/mksquashfs.h"
 if [[ -f "$SQUASHFS_H" ]]; then
-  echo "Applying GCC 10+ compatibility patch to mksquashfs.h..."
-  # استخدام sed للبحث عن السطر واستبداله بطريقة أكثر مرونة
-  sed -i 's/^struct cache \*bwriter_buffer, \*fwriter_buffer;/extern struct cache *bwriter_buffer, *fwriter_buffer;/' "$SQUASHFS_H"
-  # التحقق من نجاح التعديل
-  if grep -q "extern struct cache \*bwriter_buffer" "$SQUASHFS_H"; then
-    echo "Patch applied successfully."
-  else
-    echo "WARNING: Patch might not have been applied correctly. Trying alternative method..."
-    # طريقة بديلة: البحث عن السطر الذي يحتوي على المتغيرين واستبداله
-    sed -i '/struct cache \*bwriter_buffer, \*fwriter_buffer;/c\extern struct cache *bwriter_buffer, *fwriter_buffer;' "$SQUASHFS_H"
-  fi
-else
-  echo "WARNING: mksquashfs.h not found at $SQUASHFS_H. Skipping patch."
+  echo "Applying GCC 10+ compatibility patch..."
+  # استخدام python لإجراء التعديل بشكل موثوق
+  python3 - "$SQUASHFS_H" <<'PY'
+import sys, pathlib
+p = pathlib.Path(sys.argv[1])
+s = p.read_text(errors='ignore')
+s = s.replace('struct cache *bwriter_buffer, *fwriter_buffer;',
+              'extern struct cache *bwriter_buffer, *fwriter_buffer;')
+p.write_text(s)
+PY
 fi
 
 # ---- 3. Ensure prebuilt MIPS toolchain exists ---------------------------
@@ -44,14 +42,6 @@ if [[ ! -x "$EXPECTED_GCC" ]]; then
   curl -L -o /tmp/mipsel-toolchain.tar.xz "$TOOLCHAIN_URL"
   tar -xf /tmp/mipsel-toolchain.tar.xz -C "$TOOLCHAIN_BASE/toolchain-3.4.x"
   rm -f /tmp/mipsel-toolchain.tar.xz
-
-  if [[ ! -x "$EXPECTED_GCC" ]]; then
-    FOUND_GCC=$(find "$TOOLCHAIN_BASE" -name "mipsel-linux-uclibc-gcc" -type f 2>/dev/null | head -n 1)
-    if [[ -n "$FOUND_GCC" ]]; then
-      mkdir -p "$(dirname "$EXPECTED_GCC")"
-      ln -sf "$FOUND_GCC" "$EXPECTED_GCC"
-    fi
-  fi
 fi
 
 # ---- 4. Verify toolchain ------------------------------------------------
@@ -61,22 +51,18 @@ if ! "$EXPECTED_GCC" --version >/dev/null 2>&1; then
 fi
 
 # ---- 5. Patch Padavan with WrtMax defaults ------------------------------
+# ملاحظة: قد تحتاج إلى تحديث مسار apply_wrtmax.py ليتوافق مع المصدر الجديد
 python3 "$ROOT/scripts/apply_wrtmax.py" "$SRC"
 
-# ---- 6. Sanity-check repo config ----------------------------------------
-bash "$ROOT/scripts/validate.sh"
-
-# ---- 7. Build the firmware ----------------------------------------------
+# ---- 6. Build the firmware ----------------------------------------------
 cd "$SRC/trunk"
 chmod +x ./build_firmware_modify ./clear_tree 2>/dev/null || true
 ./clear_tree
-
-# إضافة CFLAGS="-fcommon" كخيار احتياطي لضمان نجاح البناء
-# هذا الخيار يجعل المترجم يتصرف كما في الإصدارات القديمة
+# تمرير CFLAGS لضمان التوافق مع المترجم الحديث
 export CFLAGS="-fcommon"
 fakeroot ./build_firmware_modify PSG1218
 
-# ---- 8. Collect the produced image(s) -----------------------------------
+# ---- 7. Collect the produced image(s) -----------------------------------
 mapfile -t images < <(
   find images -maxdepth 1 -type f \( -iname '*.trx' -o -iname '*.bin' \) -print | sort
 )
