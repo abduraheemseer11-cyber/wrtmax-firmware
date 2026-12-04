@@ -26,12 +26,11 @@ jobs:
             libncurses5-dev libssl-dev zlib1g-dev python3 python3-docutils unzip xz-utils \
             libtool-bin cmake pkg-config rsync
 
-      # 🔴 الخطوة الحاسمة: تفعيل بنية i386 ثم تثبيت المكتبات
       - name: Enable 32-bit architecture and install compatibility libraries
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y libc6-i386 lib32stdc++6
+          sudo apt-get install -y libc6-i386 lib32stdc++6 lib32z1
 
       - name: Validate project configuration
         run: bash ./scripts/validate.sh
