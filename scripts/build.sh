@@ -46,14 +46,25 @@ p.write_text(s)
 PY
 fi
 
-# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 ---------------------------------
-# إضافة تعريف -DNO_IPV6 إلى خيارات المترجم في Makefile الخاص بـ dnsmasq
+# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 (الإضافة وليس الاستبدال) --------
 DNSMASQ_MAKEFILE="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x/Makefile"
 if [[ -f "$DNSMASQ_MAKEFILE" ]]; then
-  echo "Patching dnsmasq Makefile to disable IPv6 compilation..."
-  # إزالة أي تعريف سابق لـ CFLAGS لتجنب التكرار
-  sed -i 's/^CFLAGS = .*/CFLAGS = -DNO_IPV6/' "$DNSMASQ_MAKEFILE"
-  echo "dnsmasq Makefile patched with -DNO_IPV6."
+  echo "Patching dnsmasq Makefile to append -DNO_IPV6 to CFLAGS..."
+  
+  # إذا كان CFLAGS موجوداً، أضف -DNO_IPV6 إليه. وإلا، أنشئ CFLAGS جديداً.
+  if grep -q '^CFLAGS[[:space:]]*=' "$DNSMASQ_MAKEFILE"; then
+    sed -i '/^CFLAGS[[:space:]]*=/ s/$/ -DNO_IPV6/' "$DNSMASQ_MAKEFILE"
+  else
+    echo 'CFLAGS = -DNO_IPV6' >> "$DNSMASQ_MAKEFILE"
+  fi
+
+  # بعض الإصدارات تستخدم COPTS بدلاً من CFLAGS، لذا نضيفه هناك أيضاً إذا وجد.
+  if grep -q '^COPTS[[:space:]]*=' "$DNSMASQ_MAKEFILE"; then
+    sed -i '/^COPTS[[:space:]]*=/ s/$/ -DNO_IPV6/' "$DNSMASQ_MAKEFILE"
+  fi
+  
+  echo "dnsmasq Makefile patched successfully."
+  grep -E '^(CFLAGS|COPTS)' "$DNSMASQ_MAKEFILE" || true
 else
   echo "WARNING: dnsmasq Makefile not found at $DNSMASQ_MAKEFILE"
 fi
