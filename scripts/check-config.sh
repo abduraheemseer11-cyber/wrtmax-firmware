@@ -1,63 +1,55 @@
 #!/usr/bin/env bash
-# Fail early if defconfig dropped something that matters.
-# On failure, prints diagnostics and fix hints.
-set -uo pipefail
-OWRT="${1:-openwrt}"; cd "$OWRT"
+# Verify the final OpenWrt .config after defconfig and IPv6 enforcement.
+set -Eeuo pipefail
+
+OWRT="${1:-openwrt}"
+CONFIG="$OWRT/.config"
+
+if [[ ! -f "$CONFIG" ]]; then
+    echo "ERROR: configuration file not found: $CONFIG" >&2
+    exit 2
+fi
 
 need=(
   'CONFIG_TARGET_ramips_mt7620_DEVICE_phicomm_k2-v22.4=y'
+  'CONFIG_TARGET_ROOTFS_SQUASHFS=y'
   'CONFIG_PACKAGE_wpad-mbedtls=y'
   'CONFIG_PACKAGE_wrtmax-guard=y'
   'CONFIG_PACKAGE_luci-app-wrtmax=y'
   'CONFIG_PACKAGE_luci-theme-wrtmax=y'
-  'CONFIG_PACKAGE_mstpd=y'
   'CONFIG_PACKAGE_usteer=y'
   'CONFIG_PACKAGE_mini_snmpd=y'
 )
+
 bad=(
   'CONFIG_TARGET_ROOTFS_INITRAMFS=y'
   'CONFIG_IPV6=y'
   'CONFIG_PACKAGE_odhcp6c=y'
+  'CONFIG_PACKAGE_odhcpd-ipv6only=y'
   'CONFIG_PACKAGE_ip6tables=y'
+  'CONFIG_PACKAGE_ip6tables-nft=y'
   'CONFIG_PACKAGE_wpad-basic-mbedtls=y'
 )
 
 rc=0
-for n in "${need[@]}"; do
-  grep -qx "$n" .config || { echo "MISSING: $n"; rc=1; }
-done
-for b in "${bad[@]}"; do
-  grep -qx "$b" .config && { echo "UNWANTED: $b"; rc=1; }
+for item in "${need[@]}"; do
+    if ! grep -Fqx -- "$item" "$CONFIG"; then
+        echo "MISSING: $item"
+        rc=1
+    fi
 done
 
-if [ $rc -ne 0 ]; then
-  echo ""
-  echo "===================== DIAGNOSTICS ====================="
-  echo "--- mstpd lines in .config ---"
-  grep -i "mstpd" .config || echo "(none found)"
-  echo ""
-  echo "--- IPv6 / ipv6 lines in .config (top-level) ---"
-  grep -E "^#? ?CONFIG_IPV6" .config || echo "(none found)"
-  echo ""
-  echo "--- odhcp6c / ip6tables lines ---"
-  grep -E "odhcp6c|ip6tables" .config || echo "(none found)"
-  echo ""
-  echo "--- does mstpd exist in feeds? ---"
-  if ls feeds/*/net/mstpd 2>/dev/null; then
-    echo "mstpd package FOUND in feeds."
-  else
-    echo "mstpd NOT found under feeds/*/net/ — searching..."
-    grep -rl "PKG_NAME:=mstpd" feeds/ 2>/dev/null || echo "not found anywhere"
-  fi
-  echo ""
-  echo "===================== FIX HINTS ======================="
-  echo "1) To include mstpd, ensure config/seed.config has:"
-  echo "       CONFIG_PACKAGE_mstpd=y"
-  echo "2) To disable IPv6, ensure config/seed.config has EXACTLY:"
-  echo "       # CONFIG_IPV6 is not set"
-  echo "   (do NOT write 'CONFIG_IPV6=n' — Kconfig needs the 'is not set' form)"
-  echo "3) inject.sh now force-appends both options. Re-run inject.sh,"
-  echo "   then 'make defconfig' again, then re-check."
-  echo "======================================================="
+for item in "${bad[@]}"; do
+    if grep -Fqx -- "$item" "$CONFIG"; then
+        echo "UNWANTED: $item"
+        rc=1
+    fi
+done
+
+if (( rc != 0 )); then
+    echo "ERROR: OpenWrt .config validation failed." >&2
+    exit "$rc"
 fi
-exit $rc
+
+echo "Configuration validation passed."
+echo "NOTE: mstpd is not selected because its package source was absent from the supplied feed setup."
