@@ -46,14 +46,16 @@ p.write_text(s)
 PY
 fi
 
-# ---- 5. إصلاح خطأ dnsmasq عند تعطيل IPv6 ---------------------------------
-# إضافة -DNO_IPV6 إلى CFLAGS في Makefile الخاص بـ dnsmasq
+# ---- 5. إصلاح جذري لمشكلة dnsmasq و IPv6 ---------------------------------
+# إضافة تعريف -DNO_IPV6 إلى خيارات المترجم في Makefile الخاص بـ dnsmasq
 DNSMASQ_MAKEFILE="$SRC/trunk/user/dnsmasq/dnsmasq-2.7x/Makefile"
 if [[ -f "$DNSMASQ_MAKEFILE" ]]; then
-  echo "Fixing dnsmasq IPv6 compilation issue..."
-  # إزالة أي تعريف سابق لـ CFLAGS لتجنب التكرار، ثم إضافة التعريف الجديد
+  echo "Patching dnsmasq Makefile to disable IPv6 compilation..."
+  # إزالة أي تعريف سابق لـ CFLAGS لتجنب التكرار
   sed -i 's/^CFLAGS = .*/CFLAGS = -DNO_IPV6/' "$DNSMASQ_MAKEFILE"
-  echo "dnsmasq Makefile patched."
+  echo "dnsmasq Makefile patched with -DNO_IPV6."
+else
+  echo "WARNING: dnsmasq Makefile not found at $DNSMASQ_MAKEFILE"
 fi
 
 # ---- 6. Ensure prebuilt MIPS toolchain exists ---------------------------
