@@ -5,9 +5,10 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${PADAVAN_WORKDIR:-$ROOT/work}"
 SRC="$WORK/rt-n56u"
 OUT="$ROOT/output"
-TOOLCHAIN_DIR="$SRC/toolchain-mipsel"
-GCC="$TOOLCHAIN_DIR/toolchain-3.4.x/bin/mipsel-linux-uclibc-gcc"
-TOOLCHAIN_URL="https://github.com/hanwckf/padavan-toolchain/releases/download/v1.0/mipsel-linux-uclibc.tar.xz"
+TOOLCHAIN_BASE="$SRC/toolchain-mipsel"
+EXPECTED_GCC="$TOOLCHAIN_BASE/toolchain-3.4.x/bin/mipsel-linux-uclibc-gcc"
+# استخدام الإصدار v1.1 الأحدث من أداة الترجمة
+TOOLCHAIN_URL="https://github.com/hanwckf/padavan-toolchain/releases/download/v1.1/mipsel-linux-uclibc.tar.xz"
 
 mkdir -p "$WORK" "$OUT"
 
@@ -19,32 +20,32 @@ else
   git -C "$SRC" reset --hard origin/master
 fi
 
-# ---- 2. Ensure prebuilt MIPS toolchain exists ---------------------------
-# Download and extract the prebuilt toolchain directly, bypassing dl_toolchain.sh
-if [[ ! -x "$GCC" ]]; then
-  echo "Prebuilt toolchain not found. Downloading from hanwckf..."
-  mkdir -p "$TOOLCHAIN_DIR/toolchain-3.4.x"
-  # Download the toolchain tarball and extract it into the expected directory
-  curl -L -o /tmp/mipsel-toolchain.tar.xz "$TOOLCHAIN_URL"
-  tar -xf /tmp/mipsel-toolchain.tar.xz -C "$TOOLCHAIN_DIR/toolchain-3.4.x"
-  rm -f /tmp/mipsel-toolchain.tar.xz
+# ---- 2. Download and extract prebuilt toolchain -------------------------
+if [[ ! -x "$EXPECTED_GCC" ]]; then
+  echo "Prebuilt toolchain not found at expected path. Downloading..."
+  mkdir -p "$TOOLCHAIN_BASE/toolchain-3.4.x"
   
-  # The tarball might extract its contents directly or into a subfolder.
-  # We check and adjust if needed to ensure the GCC binary is at the expected path.
-  if [[ ! -x "$GCC" && -x "$TOOLCHAIN_DIR/toolchain-3.4.x/bin/mipsel-linux-uclibc-gcc" ]]; then
-    echo "Toolchain extracted to bin/ directly."
-  elif [[ ! -x "$GCC" ]]; then
-    # Fallback: search for the GCC binary and symlink or move if necessary
-    FOUND_GCC=$(find "$TOOLCHAIN_DIR" -name "mipsel-linux-uclibc-gcc" -type f | head -n 1)
+  curl -L -o /tmp/mipsel-toolchain.tar.xz "$TOOLCHAIN_URL"
+  tar -xf /tmp/mipsel-toolchain.tar.xz -C "$TOOLCHAIN_BASE/toolchain-3.4.x"
+  rm -f /tmp/mipsel-toolchain.tar.xz
+
+  # التحقق من المسار، وإذا لم يكن موجوداً نبحث عن المترجم وننشئ رابطاً رمزياً
+  if [[ ! -x "$EXPECTED_GCC" ]]; then
+    echo "GCC not found at expected path after extraction. Searching..."
+    FOUND_GCC=$(find "$TOOLCHAIN_BASE" -name "mipsel-linux-uclibc-gcc" -type f 2>/dev/null | head -n 1)
     if [[ -n "$FOUND_GCC" ]]; then
-      echo "Found GCC at $FOUND_GCC, ensuring correct path..."
-      ln -sf "$FOUND_GCC" "$GCC"
+      echo "Found GCC at $FOUND_GCC, creating symlink to $EXPECTED_GCC"
+      mkdir -p "$(dirname "$EXPECTED_GCC")"
+      ln -sf "$FOUND_GCC" "$EXPECTED_GCC"
+    else
+      echo "ERROR: Could not find mipsel-linux-uclibc-gcc anywhere under $TOOLCHAIN_BASE" >&2
+      exit 1
     fi
   fi
 fi
 
-# ---- 3. Verify the toolchain can execute (catches missing 32-bit libs) --
-if ! "$GCC" --version >/dev/null 2>&1; then
+# ---- 3. Verify the toolchain can execute --------------------------------
+if ! "$EXPECTED_GCC" --version >/dev/null 2>&1; then
   cat >&2 <<'EOF'
 ERROR: The prebuilt MIPS toolchain cannot execute on this host.
        This almost always means the 32-bit runtime libraries are missing.
