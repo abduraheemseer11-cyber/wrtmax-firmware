@@ -42,7 +42,7 @@ def replace_nvram_default(source: str, key: str, value: str) -> tuple[str, int]:
 def replace_version(source: str, key: str, value: str) -> str:
     pattern = re.compile(r"(?m)^" + re.escape(key) + r"=.*$")
     updated, count = pattern.subn(f"{key}={value}", source)
-    if count != 1:
+    if count < 1:
         raise SystemExit(f"Could not safely set {key} in versions.inc (matches={count})")
     return updated
 
