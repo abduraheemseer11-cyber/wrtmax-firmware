@@ -19,12 +19,22 @@ else
   git -C "$SRC" reset --hard origin/master
 fi
 
-# ---- 2. Patch squashfs for GCC 10+ compatibility (fno-common fix) --------
+# ---- 2. Patch squashfs for GCC 10+ compatibility -------------------------
 SQUASHFS_H="$SRC/trunk/tools/mksquashfs_xz/squashfs-4.3/squashfs-tools/mksquashfs.h"
 if [[ -f "$SQUASHFS_H" ]]; then
   echo "Applying GCC 10+ compatibility patch to mksquashfs.h..."
-  # إضافة extern للمتغيرات لحل مشكلة multiple definition
+  # استخدام sed للبحث عن السطر واستبداله بطريقة أكثر مرونة
   sed -i 's/^struct cache \*bwriter_buffer, \*fwriter_buffer;/extern struct cache *bwriter_buffer, *fwriter_buffer;/' "$SQUASHFS_H"
+  # التحقق من نجاح التعديل
+  if grep -q "extern struct cache \*bwriter_buffer" "$SQUASHFS_H"; then
+    echo "Patch applied successfully."
+  else
+    echo "WARNING: Patch might not have been applied correctly. Trying alternative method..."
+    # طريقة بديلة: البحث عن السطر الذي يحتوي على المتغيرين واستبداله
+    sed -i '/struct cache \*bwriter_buffer, \*fwriter_buffer;/c\extern struct cache *bwriter_buffer, *fwriter_buffer;' "$SQUASHFS_H"
+  fi
+else
+  echo "WARNING: mksquashfs.h not found at $SQUASHFS_H. Skipping patch."
 fi
 
 # ---- 3. Ensure prebuilt MIPS toolchain exists ---------------------------
@@ -60,6 +70,10 @@ bash "$ROOT/scripts/validate.sh"
 cd "$SRC/trunk"
 chmod +x ./build_firmware_modify ./clear_tree 2>/dev/null || true
 ./clear_tree
+
+# إضافة CFLAGS="-fcommon" كخيار احتياطي لضمان نجاح البناء
+# هذا الخيار يجعل المترجم يتصرف كما في الإصدارات القديمة
+export CFLAGS="-fcommon"
 fakeroot ./build_firmware_modify PSG1218
 
 # ---- 8. Collect the produced image(s) -----------------------------------
