@@ -7,7 +7,6 @@ SRC="$WORK/rt-n56u"
 OUT="$ROOT/output"
 TOOLCHAIN_BASE="$SRC/toolchain-mipsel"
 EXPECTED_GCC="$TOOLCHAIN_BASE/toolchain-3.4.x/bin/mipsel-linux-uclibc-gcc"
-# استخدام الإصدار v1.1 الأحدث من أداة الترجمة
 TOOLCHAIN_URL="https://github.com/hanwckf/padavan-toolchain/releases/download/v1.1/mipsel-linux-uclibc.tar.xz"
 
 mkdir -p "$WORK" "$OUT"
@@ -20,56 +19,50 @@ else
   git -C "$SRC" reset --hard origin/master
 fi
 
-# ---- 2. Download and extract prebuilt toolchain -------------------------
+# ---- 2. Patch squashfs for GCC 10+ compatibility (fno-common fix) --------
+SQUASHFS_H="$SRC/trunk/tools/mksquashfs_xz/squashfs-4.3/squashfs-tools/mksquashfs.h"
+if [[ -f "$SQUASHFS_H" ]]; then
+  echo "Applying GCC 10+ compatibility patch to mksquashfs.h..."
+  # إضافة extern للمتغيرات لحل مشكلة multiple definition
+  sed -i 's/^struct cache \*bwriter_buffer, \*fwriter_buffer;/extern struct cache *bwriter_buffer, *fwriter_buffer;/' "$SQUASHFS_H"
+fi
+
+# ---- 3. Ensure prebuilt MIPS toolchain exists ---------------------------
 if [[ ! -x "$EXPECTED_GCC" ]]; then
-  echo "Prebuilt toolchain not found at expected path. Downloading..."
+  echo "Downloading prebuilt toolchain..."
   mkdir -p "$TOOLCHAIN_BASE/toolchain-3.4.x"
-  
   curl -L -o /tmp/mipsel-toolchain.tar.xz "$TOOLCHAIN_URL"
   tar -xf /tmp/mipsel-toolchain.tar.xz -C "$TOOLCHAIN_BASE/toolchain-3.4.x"
   rm -f /tmp/mipsel-toolchain.tar.xz
 
-  # التحقق من المسار، وإذا لم يكن موجوداً نبحث عن المترجم وننشئ رابطاً رمزياً
   if [[ ! -x "$EXPECTED_GCC" ]]; then
-    echo "GCC not found at expected path after extraction. Searching..."
     FOUND_GCC=$(find "$TOOLCHAIN_BASE" -name "mipsel-linux-uclibc-gcc" -type f 2>/dev/null | head -n 1)
     if [[ -n "$FOUND_GCC" ]]; then
-      echo "Found GCC at $FOUND_GCC, creating symlink to $EXPECTED_GCC"
       mkdir -p "$(dirname "$EXPECTED_GCC")"
       ln -sf "$FOUND_GCC" "$EXPECTED_GCC"
-    else
-      echo "ERROR: Could not find mipsel-linux-uclibc-gcc anywhere under $TOOLCHAIN_BASE" >&2
-      exit 1
     fi
   fi
 fi
 
-# ---- 3. Verify the toolchain can execute --------------------------------
+# ---- 4. Verify toolchain ------------------------------------------------
 if ! "$EXPECTED_GCC" --version >/dev/null 2>&1; then
-  cat >&2 <<'EOF'
-ERROR: The prebuilt MIPS toolchain cannot execute on this host.
-       This almost always means the 32-bit runtime libraries are missing.
-
-Fix on Ubuntu / Debian:
-    sudo apt-get update
-    sudo apt-get install -y libc6-i386 lib32stdc++6 lib32z1
-EOF
+  echo "ERROR: Toolchain cannot execute. Install 32-bit libs." >&2
   exit 1
 fi
 
-# ---- 4. Patch Padavan with WrtMax defaults ------------------------------
+# ---- 5. Patch Padavan with WrtMax defaults ------------------------------
 python3 "$ROOT/scripts/apply_wrtmax.py" "$SRC"
 
-# ---- 5. Sanity-check repo config ----------------------------------------
+# ---- 6. Sanity-check repo config ----------------------------------------
 bash "$ROOT/scripts/validate.sh"
 
-# ---- 6. Build the firmware ----------------------------------------------
+# ---- 7. Build the firmware ----------------------------------------------
 cd "$SRC/trunk"
 chmod +x ./build_firmware_modify ./clear_tree 2>/dev/null || true
 ./clear_tree
 fakeroot ./build_firmware_modify PSG1218
 
-# ---- 7. Collect the produced image(s) -----------------------------------
+# ---- 8. Collect the produced image(s) -----------------------------------
 mapfile -t images < <(
   find images -maxdepth 1 -type f \( -iname '*.trx' -o -iname '*.bin' \) -print | sort
 )
