@@ -6,21 +6,22 @@ WORK="${PADAVAN_WORKDIR:-$ROOT/work}"
 SRC="$WORK/rt-n56u"
 OUT="$ROOT/output"
 TOOLCHAIN="$SRC/toolchain-mipsel"
+# Padavan toolchain extracts into a versioned subdirectory
+GCC="$TOOLCHAIN/toolchain-3.4.x/bin/mipsel-linux-uclibc-gcc"
 
 mkdir -p "$WORK" "$OUT"
 
 # ---- 1. Clone / update Padavan source -----------------------------------
+# Using bf007c/rt-n56u which is optimized for 8MB flash devices like K2
 if [[ ! -d "$SRC/.git" ]]; then
-  git clone --depth=1 https://github.com/hanwckf/rt-n56u.git "$SRC"
+  git clone --depth=1 https://github.com/bf007c/rt-n56u.git "$SRC"
 else
   git -C "$SRC" fetch --depth=1 origin master
   git -C "$SRC" reset --hard origin/master
 fi
 
 # ---- 2. Ensure prebuilt MIPS toolchain exists ---------------------------
-# NOTE: dl_toolchain.sh extracts directly into $TOOLCHAIN (bin/, lib/, ...).
-#       So we check for the actual gcc binary, not a sub-directory name.
-if [[ ! -x "$TOOLCHAIN/bin/mipsel-linux-uclibc-gcc" ]]; then
+if [[ ! -x "$GCC" ]]; then
   (
     cd "$TOOLCHAIN"
     bash ./dl_toolchain.sh
@@ -28,7 +29,7 @@ if [[ ! -x "$TOOLCHAIN/bin/mipsel-linux-uclibc-gcc" ]]; then
 fi
 
 # ---- 3. Verify the toolchain can execute (catches missing 32-bit libs) --
-if ! "$TOOLCHAIN/bin/mipsel-linux-uclibc-gcc" --version >/dev/null 2>&1; then
+if ! "$GCC" --version >/dev/null 2>&1; then
   cat >&2 <<'EOF'
 ERROR: The prebuilt MIPS toolchain cannot execute on this host.
        This almost always means the 32-bit runtime libraries are missing
@@ -36,12 +37,7 @@ ERROR: The prebuilt MIPS toolchain cannot execute on this host.
 
 Fix on Ubuntu / Debian:
     sudo apt-get update
-    sudo apt-get install -y libc6-i386 lib32stdc++6
-
-Or add this step to your GitHub Actions workflow BEFORE scripts/build.sh:
-
-    - name: Install 32-bit compatibility libraries
-      run: sudo apt-get install -y libc6-i386 lib32stdc++6
+    sudo apt-get install -y libc6-i386 lib32stdc++6 lib32z1
 EOF
   exit 1
 fi
