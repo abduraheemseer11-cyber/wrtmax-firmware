@@ -1,0 +1,24 @@
+:root{--wm-dark:#241242;--wm-purple:#3B1E6D;--wm-card:#fff;--wm-red:#FF5A5F;--wm-green:#2ECC71;--wm-blue:#2980B9;--wm-violet:#9B59B6;--wm-text:#241242}
+body{background:#f2eef8!important;color:var(--wm-text)}
+/* hide stock ASUS/Padavan chrome */
+.navbar-fixed-top,.navbar-inner,.footer,#logo,.brand,.well-small>a[href*="asus"],#footer,.model-name{display:none!important}
+body{padding-top:56px!important}
+#wm-top{position:fixed;top:0;left:0;right:0;height:56px;background:var(--wm-dark);display:flex;align-items:center;gap:12px;padding:0 12px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#wm-top button{background:var(--wm-purple);color:#fff;border:0;border-radius:6px;font-size:22px;width:42px;height:38px;cursor:pointer}
+#wm-top img{width:36px;height:36px;border-radius:50%}
+#wm-top b{color:#fff;font-size:20px;letter-spacing:.5px}
+#wm-drawer{position:fixed;top:56px;left:0;bottom:0;width:250px;background:var(--wm-purple);transform:translateX(-105%);transition:transform .25s;z-index:9998;overflow-y:auto;box-shadow:4px 0 12px rgba(0,0,0,.3)}
+#wm-drawer.open{transform:none}
+#wm-drawer a,#wm-drawer .grp{display:block;color:#fff;padding:13px 20px;text-decoration:none;font-size:15px;border-bottom:1px solid rgba(255,255,255,.08)}
+#wm-drawer a:hover,#wm-drawer a.act{background:var(--wm-dark)}
+#wm-drawer .sub a{padding-left:38px;font-size:13px;background:rgba(0,0,0,.15)}
+#wm-drawer .grp{cursor:pointer;font-weight:600}
+#wm-scrim{display:none;position:fixed;inset:56px 0 0 0;background:rgba(0,0,0,.4);z-index:9997}
+#wm-scrim.open{display:block}
+.box,.well,.table,.container-fluid>.row-fluid .span12,.tab-content{background:var(--wm-card)}
+.btn-primary,.btn-success,.btn-info,.btn{background-image:none!important}
+.btn-primary,.btn-success,.btn-info{background-color:var(--wm-purple)!important;border-color:var(--wm-dark)!important;color:#fff!important}
+/* Login */
+body.wm-login{background:radial-gradient(circle at 50% 35%,#4a2a86 0%,#241242 55%,#120824 100%)!important;min-height:100vh}
+body.wm-login #wm-top,body.wm-login #wm-drawer{display:none}
+body.wm-login .wm-logo{display:block;margin:30px auto 10px;width:200px;max-width:60vw;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}

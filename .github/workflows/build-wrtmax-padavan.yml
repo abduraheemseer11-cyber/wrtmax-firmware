@@ -1,0 +1,59 @@
+name: Build WrtMax Padavan (Phicomm K2 PSG1218)
+on:
+  workflow_dispatch:
+    inputs:
+      base_repo:
+        description: "Padavan base repo"
+        default: "hanwckf/rt-n56u"
+      base_ref:
+        description: "Branch/tag"
+        default: "master"
+  push:
+    branches: [main]
+    paths: ["wrtmax-overlay/**", ".github/workflows/**"]
+env:
+  TARGET: PSG1218
+  # 8MB flash: firmware partition is ~7.75MB. Hard limit used here (bytes):
+  MAX_SIZE: 7900000
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip libtool-bin curl cmake gperf gawk flex bison nano xxd \
+            fakeroot kmod cpio git python3-docutils gettext automake autopoint texinfo build-essential \
+            help2man pkg-config zlib1g-dev libgmp3-dev libmpc-dev libmpfr-dev libncurses5-dev libltdl-dev wget python3
+      - name: Clone Padavan base
+        run: |
+          git clone --depth=1 -b "${{ github.event.inputs.base_ref || 'master' }}" \
+            "https://github.com/${{ github.event.inputs.base_repo || 'hanwckf/rt-n56u' }}.git" /opt/rt-n56u
+      - name: Toolchain (mipsel)
+        working-directory: /opt/rt-n56u/toolchain-mipsel
+        run: |
+          # Prebuilt toolchain if available, otherwise build from source (slow, ~1h)
+          if [ -x ./dl_toolchain.sh ]; then ./dl_toolchain.sh || BUILD=1; else BUILD=1; fi
+          if [ "${BUILD:-0}" = "1" ]; then ./clean_sources.sh && ./build_toolchain; fi
+      - name: Inject WrtMax overlay
+        run: bash wrtmax-overlay/apply-overlay.sh /opt/rt-n56u
+      - name: Build firmware
+        working-directory: /opt/rt-n56u/trunk
+        run: |
+          [ -f configs/templates/$TARGET.config ] || { echo "No $TARGET template in this fork"; ls configs/templates; exit 1; }
+          if [ -x ./build_firmware_modify ]; then fakeroot ./build_firmware_modify $TARGET
+          else fakeroot ./build_firmware $TARGET; fi
+      - name: Verify size
+        run: |
+          IMG=$(ls /opt/rt-n56u/trunk/images/*.trx /opt/rt-n56u/trunk/images/*.bin 2>/dev/null | head -n1)
+          [ -n "$IMG" ] || { echo "No image produced"; exit 1; }
+          SZ=$(stat -c %s "$IMG"); echo "Image: $IMG ($SZ bytes, limit $MAX_SIZE)"
+          [ "$SZ" -le "$MAX_SIZE" ] || { echo "::error::Image too large for 8MB flash"; exit 1; }
+          mkdir -p out && cp /opt/rt-n56u/trunk/images/*.trx /opt/rt-n56u/trunk/images/*.bin out/ 2>/dev/null || true
+          (cd out && sha256sum * > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WrtMax-${{ env.TARGET }}
+          path: out/*

@@ -1,35 +1,32 @@
-# WrtMax Padavan — Phicomm K2 v22.4 (PSG1218)
+# WrtMax – Padavan firmware for Phicomm K2 (PSG1218)
 
-مشروع بناء مخصص لراوتر **Phicomm K2 v22.4 / PSG1218** (فلاش 8MB) باستخدام Padavan **3.4.3.9-099** (Linux 3.4.x، منصة Ralink MT7620).
+GitHub Actions project that clones a maintained Padavan fork (default `hanwckf/rt-n56u`), builds the mipsel toolchain,
+injects the **WrtMax** overlay (dark-purple UI, Quick Setup, hardened defaults, protection scripts) and builds `PSG1218`.
 
-> هذا مستودع بناء Firmware، وليس ملف TRX جاهزًا. ينتج GitHub Actions ملف `.trx` بعد تشغيل البناء على خوادم GitHub.
+## Use
+1. Create a GitHub repo and push this folder.
+2. Your logo is already at `wrtmax-overlay/assets/logo.png` (+ `logo-small.png`). To change it, replace both files (small = 64×64).
+3. **Actions → Build WrtMax Padavan (Phicomm K2 PSG1218) → Run workflow.** (First run ≈ 1–2 h if the toolchain compiles from source.)
+4. Download artifact `WrtMax-PSG1218` (`.trx`/`.bin` + `SHA256SUMS.txt`). The job fails if the image is > 7,900,000 bytes (`MAX_SIZE` in the workflow; the K2 8 MB flash firmware partition is ≈7.75 MB).
+5. Flash via the stock/Breed web updater. **Keep a Breed bootloader backup first.**
 
-## إعدادات WrtMax الافتراضية
+## What the overlay does
+| Area | Implementation |
+|---|---|
+| Hardening | `tools/patch_config.py` disables dropbear/ssh/extra services in `PSG1218.config`; defaults set `sshd_enable=0`, `telnetd=0`; `wrtmax-apply.sh` kills dnsmasq in AP mode. HTTP 80 + HTTPS 443 only |
+| Defaults | `tools/patch_defaults.py` edits `user/shared/defaults.c` (Padavan has no `defaults.h`): AP mode, `192.168.1.20`, DHCP off, country `PA`, SSIDs `AbduRaheem_2G/5G`, ch 6/36, isolation, `wrtmax_*` vars |
+| Quick Setup | `www/QuickSetup.asp` posts `wrtmax_*` vars (registered in `httpd/variables.c` by `patch_variables.py`) and reboots; `wrtmax-apply.sh` translates them to Padavan nvram + `.dat` tweaks (FT/RRM/WNM, TxPower 100, MaxStaNum 25/35, BssidNum) |
+| Theme | `www/wrtmax.css` + `wrtmax-shell.js` are injected into every `.asp`; hides ASUS chrome, adds top bar (logo + ☰) and single-column purple drawer; login logo; Quick Setup is the landing page |
+| Scripts | `storage/`: `port-guard.sh` (STP, rogue DHCP block, switch isolation, storm watchdog), `smart-rf.sh`, `reset-handler.sh`, `bwlimit.sh` (off; `nvram set wrtmax_bwlimit=15`), `post_wan_script.sh`, `started_script.sh` |
+| MikroTik | `hw_nat_mode=1`, `snmpd` community `wrtmax-ro` |
 
-- الجهاز: Phicomm K2 v22.4 / PSG1218، MT7620، ذاكرة فلاش 8MB، إصدار 64 MB RAM.
-- LAN IP: `192.168.1.20/24`.
-- DHCP server: معطّل افتراضيًا (يظل DHCP من MikroTik هو المسؤول).
-- وضع التشغيل: Access Point (`sw_mode=3`).
-- اسم الجهاز: `WrtMax-K2`.
-- 2.4 GHz: `AbduRaheem_2G`، قناة 6، شبكة مفتوحة.
-- 5 GHz: `AbduRaheem_5G`، قناة 36، شبكة مفتوحة.
-- بلد/منطقة الراديو: `PA` (Panama) في إعدادات Padavan الافتراضية.
-- إصدار البرنامج: `3.4.3.9-099`.
-
-**مهم للطاقة اللاسلكية:** Padavan يستخدم قيمة `TxPower` الخاصة بتعريف MediaTek (نسبة/قيمة خاصة بالدرايفر)، وليست وحدة dBm مباشرة. لذلك يضبط المشروع القيمة على `100` كحد إعداد الدرايفر، ولا يدّعي أنها 35 dBm أو 23 dBm. قدرة الإرسال الفعلية يحددها الدرايفر والعتاد والقيود التنظيمية.
-
-## البناء عبر GitHub Actions
-
-1. أنشئ مستودع GitHub جديدًا وارفع محتويات هذا المجلد.
-2. افتح **Actions → Build WrtMax Padavan (PSG1218)**.
-3. اضغط **Run workflow**.
-4. نزّل Artifact باسم `WrtMax-Padavan-PSG1218`، ويحتوي صورة `.trx` وملف SHA256 وسجل البناء.
-
-يمكن تشغيل البناء محليًا على Ubuntu 22.04 x86_64:
-
-```bash
-sudo apt update
-sudo apt install -y git fakeroot build-essential bc bison flex gawk gettext \
-  libncurses5-dev libssl-dev zlib1g-dev python3 python3-docutils unzip xz-utils \
-  libtool-bin cmake pkg-config rsync lib32z1
-./scripts/build.sh
+## IMPORTANT – not hardware-tested
+This project was generated without access to the router or the Padavan source tree, so these must be verified on a real K2 / fork:
+* **Patch targets** (`defaults.c`, `variables.c`, `rc/Makefile`, watchdog reset hook) differ between forks. Each patch script prints `WARN`/`note` lines in the Actions log when it can't find its anchor — read them.
+* **Switch port numbers & MIB offsets** in `port-guard.sh` (WAN=4, LAN=0–3, CPU=6; `0x2n04` port-matrix register; counters at `0x4010/0x4020`), the **reset-button GPIO** (`13`) and **LED GPIO** are placeholders. Check with `switch reg r`, `mii_mgr`, `gpio`.
+* **LAN-to-LAN isolation** is done with the MT7620 port-matrix. Because all ports share the CPU/bridge, strict isolation may additionally need per-port VLANs; the script also sets the bridge `isolated` flag on Wi-Fi ports when `bridge` exists.
+* Stock Padavan supports 1 guest SSID per radio; `MORE GUEST.SSID 0–4` sets `BssidNum` in the `.dat` files — MBSS behaviour depends on the driver.
+* Web menu link filenames in `wrtmax-shell.js` (System/Services/Network sub-pages) follow common Padavan names; adjust to your fork.
+* Image size: a build with SNMP+HTTPS+ebtables+tc should fit; if not, disable more options in `patch_config.py`.
+* MikroTik gateway default is `192.168.1.1`; change in `patch_defaults.py` if different.
+* The requirement text gives two size limits (7.8 MB and 6 MB); the workflow uses the hard 7.9 MB limit.
