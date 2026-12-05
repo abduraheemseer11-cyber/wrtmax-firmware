@@ -1,43 +1,75 @@
 (function(){
-  var path=location.pathname.split('/').pop()||'index.asp';
-  var d=document;
+  var d=document, path=(location.pathname.split('/').pop()||'index.asp');
   function ready(f){d.readyState!='loading'?f():d.addEventListener('DOMContentLoaded',f)}
+
+  /* Accept any UTF-8 SSID (emoji etc.) in the stock Padavan JS validators */
+  function relaxSSID(){
+    ['validate_string_ssid','validate_ssid','isSSID','is_ssid'].forEach(function(n){
+      if(typeof window[n]==='function'&&!window[n].__wm){var f=function(){return true};f.__wm=1;window[n]=f}
+    });
+  }
+
   ready(function(){
     d.title='WrtMax';
-    // ---- Login page ----
-    if(/Main_Login/i.test(path)||d.querySelector('input[type=password]')&&!d.querySelector('.navbar')){
+    relaxSSID(); window.addEventListener('load',relaxSSID);
+
+    /* ---- Login page ---- */
+    if(/Main_Login/i.test(path)||(d.querySelector('input[type=password]')&&!d.querySelector('.navbar'))){
       d.body.classList.add('wm-login');
       var im=d.createElement('img');im.src='/logo.png';im.className='wm-logo';d.body.insertBefore(im,d.body.firstChild);
       return;
     }
-    // ---- Default landing: Quick Setup ----
+    /* ---- Landing page = Quick Setup (once per browser session) ---- */
     try{ if(/^(index\.asp)?$/i.test(path)&&!sessionStorage.getItem('wm_landed')){sessionStorage.setItem('wm_landed','1');location.replace('/QuickSetup.asp');return;} }catch(e){}
-    // ---- Top bar + drawer ----
+
+    /* ---- Top bar ---- */
+    var L=(window.WM_I18N&&WM_I18N.lang())||'en';
     var top=d.createElement('div');top.id='wm-top';
-    top.innerHTML='<button id="wm-btn" aria-label="Menu">\u2630</button><img src="/logo-small.png" alt=""><b>WrtMax</b>';
+    top.innerHTML='<button id="wm-btn" aria-label="Menu">\u2630</button><img src="/logo-small.png" alt=""><b>WrtMax</b>'+
+      '<span class="wm-lang" style="margin-left:auto"><a href="#" data-l="en"'+(L=='en'?' class="on"':'')+'>EN</a> | <a href="#" data-l="ar"'+(L=='ar'?' class="on"':'')+'>\u0639\u0631\u0628\u064a</a></span>';
     d.body.insertBefore(top,d.body.firstChild);
-    var M=[
-     ['Quick Setup','/QuickSetup.asp'],
-     ['Dashboard','/index.asp'],
-     ['Status','/Main_WStatus_Content.asp'],
-     ['System',null,[['Admin Password','/Advanced_System_Content.asp'],['Firmware Upgrade','/Advanced_FirmwareUpgrade_Content.asp'],['Backup / Restore','/Advanced_SettingBackup_Content.asp']]],
-     ['Services',null,[['SNMP / Watchdog','/Advanced_Services_Content.asp'],['Scripts','/Advanced_Scripts_Content.asp']]],
-     ['Network',null,[['LAN','/Advanced_LAN_Content.asp'],['Wireless 2.4G','/Advanced_Wireless2g_Content.asp'],['Wireless 5G','/Advanced_Wireless5g_Content.asp'],['Switch','/Advanced_Switch_Content.asp']]],
-     ['Logout','/Logout.asp']
-    ];
-    var dr=d.createElement('div');dr.id='wm-drawer';
-    M.forEach(function(m){
-      if(!m[2]){var a=d.createElement('a');a.href=m[1];a.textContent=m[0];if(path&&m[1].slice(1)==path)a.className='act';dr.appendChild(a);return;}
-      var g=d.createElement('div');g.className='grp';g.textContent=m[0]+' \u25BE';var sub=d.createElement('div');sub.className='sub';sub.style.display='none';
-      m[2].forEach(function(s){var a=d.createElement('a');a.href=s[1];a.textContent=s[0];if(s[1].slice(1)==path){a.className='act';sub.style.display='block'}sub.appendChild(a)});
-      g.onclick=function(){sub.style.display=sub.style.display=='none'?'block':'none'};
-      dr.appendChild(g);dr.appendChild(sub);
-    });
-    d.body.appendChild(dr);
+    top.querySelectorAll('.wm-lang a').forEach(function(a){a.onclick=function(e){e.preventDefault();if(window.WM_I18N)WM_I18N.set(a.getAttribute('data-l'))}});
+
+    /* ---- Drawer ---- */
+    var dr=d.createElement('div');dr.id='wm-drawer';d.body.appendChild(dr);
     var sc=d.createElement('div');sc.id='wm-scrim';d.body.appendChild(sc);
     function tg(){dr.classList.toggle('open');sc.classList.toggle('open')}
     d.getElementById('wm-btn').onclick=tg;sc.onclick=tg;
-    // strip leftover ASUS/Padavan text nodes in headers/footers
+
+    function item(txt,href){var a=d.createElement('a');a.href=href;a.textContent=txt;if(href.replace(/^\//,'')==path)a.className='act';return a}
+    function buildStatic(){
+      dr.innerHTML='';
+      [['Quick Setup','/QuickSetup.asp'],['Network Map','/index.asp'],['Wireless','/Advanced_Wireless_Content.asp'],['LAN','/Advanced_LAN_Content.asp'],
+       ['WAN','/Advanced_WAN_Content.asp'],['Firewall','/Advanced_Firewall_Content.asp'],['Administration','/Advanced_System_Content.asp'],['System Log','/Main_LogStatus_Content.asp'],['Logout','/Logout.asp']
+      ].forEach(function(m){dr.appendChild(item(m[0],m[1]))});
+    }
+    buildStatic();
+
+    /* Rebuild the drawer from Padavan's own menu (so every stock option is reachable), then hide the stock menu */
+    var tries=0;
+    function scrape(){
+      var best=null,bc=1e9;
+      d.querySelectorAll('ul,div,nav,table').forEach(function(el){
+        if(el.closest('#wm-top,#wm-drawer'))return;
+        if(!el.closest('[class*=nav],[id*=nav],[class*=menu],[id*=menu],header'))return;
+        var n=0;el.querySelectorAll('a[href]').forEach(function(a){if(/\.(asp|htm)/i.test(a.getAttribute('href')))n++});
+        if(n>=6&&n<bc){best=el;bc=n}
+      });
+      if(!best){ if(++tries<6)setTimeout(scrape,600); return; }
+      var seen={},list=[];
+      best.querySelectorAll('a[href]').forEach(function(a){
+        var h=a.getAttribute('href'),t=(a.textContent||'').replace(/\s+/g,' ').trim();
+        if(!/\.(asp|htm)/i.test(h)||!t||seen[h])return; seen[h]=1; list.push([t,h.charAt(0)=='/'?h:'/'+h]);
+      });
+      if(list.length<5)return;
+      dr.innerHTML=''; dr.appendChild(item('Quick Setup','/QuickSetup.asp'));
+      list.forEach(function(m){dr.appendChild(item(m[0],m[1]))});
+      if(!seen['Logout.asp']&&!seen['/Logout.asp'])dr.appendChild(item('Logout','/Logout.asp'));
+      best.style.display='none';
+      if(window.WM_I18N)WM_I18N.init();
+    }
+    window.addEventListener('load',function(){setTimeout(scrape,500)});
+    if(window.WM_I18N)WM_I18N.init();
     d.querySelectorAll('title,.footer,#footer').forEach(function(n){if(/asus|padavan/i.test(n.textContent))n.style.display='none'});
   });
 })();

@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WrtMax - Quick Setup</title>
-<link rel="stylesheet" href="/wrtmax.css"><script src="/wrtmax-shell.js"></script>
+<link rel="stylesheet" href="/wrtmax.css"><script src="/wrtmax-i18n.js"></script><script src="/wrtmax-shell.js"></script>
 <style>
 #qs{max-width:900px;margin:18px auto;padding:0 12px;font-family:Arial,Helvetica,sans-serif}
 .card{background:#fff;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px rgba(36,18,66,.12)}

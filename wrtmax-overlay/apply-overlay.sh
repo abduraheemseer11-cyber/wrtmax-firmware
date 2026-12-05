@@ -11,11 +11,11 @@ python3 "$HERE/tools/patch_config.py" "$TR/configs/templates/PSG1218.config"
 echo "[2/6] Web UI assets"
 cp "$HERE/assets/logo.png" "$HERE/assets/logo-small.png" "$WWW/"
 mkdir -p "$WWW/images"; cp "$HERE/assets/logo.png" "$HERE/assets/logo-small.png" "$WWW/images/"
-cp "$HERE/www/QuickSetup.asp" "$HERE/www/wrtmax.css" "$HERE/www/wrtmax-shell.js" "$WWW/"
+cp "$HERE/www/QuickSetup.asp" "$HERE/www/wrtmax.css" "$HERE/www/wrtmax-shell.js" "$HERE/www/wrtmax-i18n.js" "$WWW/"
 # inject css/js into every page
 for f in "$WWW"/*.asp; do
   grep -q wrtmax-shell.js "$f" && continue
-  sed -i 's#</head>#<link rel="stylesheet" href="/wrtmax.css"><script src="/wrtmax-shell.js"></script></head>#I' "$f"
+  sed -i 's#</head>#<link rel="stylesheet" href="/wrtmax.css"><script src="/wrtmax-i18n.js"></script><script src="/wrtmax-shell.js"></script></head>#I' "$f"
 done
 # branding text
 grep -rIl -e "ASUS" -e "Padavan" "$WWW" --include=*.asp --include=*.js 2>/dev/null | xargs -r sed -i 's/Padavan/WrtMax/g'

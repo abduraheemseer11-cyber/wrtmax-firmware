@@ -1,7 +1,8 @@
 :root{--wm-dark:#241242;--wm-purple:#3B1E6D;--wm-card:#fff;--wm-red:#FF5A5F;--wm-green:#2ECC71;--wm-blue:#2980B9;--wm-violet:#9B59B6;--wm-text:#241242}
 body{background:#f2eef8!important;color:var(--wm-text)}
 /* hide stock ASUS/Padavan chrome */
-.navbar-fixed-top,.navbar-inner,.footer,#logo,.brand,.well-small>a[href*="asus"],#footer,.model-name{display:none!important}
+.footer,#footer,.model-name,.brand img,#logo{display:none!important}
+.navbar-fixed-top{top:56px!important}
 body{padding-top:56px!important}
 #wm-top{position:fixed;top:0;left:0;right:0;height:56px;background:var(--wm-dark);display:flex;align-items:center;gap:12px;padding:0 12px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #wm-top button{background:var(--wm-purple);color:#fff;border:0;border-radius:6px;font-size:22px;width:42px;height:38px;cursor:pointer}
@@ -22,3 +23,6 @@ body{padding-top:56px!important}
 body.wm-login{background:radial-gradient(circle at 50% 35%,#4a2a86 0%,#241242 55%,#120824 100%)!important;min-height:100vh}
 body.wm-login #wm-top,body.wm-login #wm-drawer{display:none}
 body.wm-login .wm-logo{display:block;margin:30px auto 10px;width:200px;max-width:60vw;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+
+.wm-lang a{color:#d9c8f5;text-decoration:none;font-weight:600;padding:0 4px}.wm-lang a.on{color:#fff;border-bottom:2px solid #FF5A5F}.wm-lang{color:#9d86c9}
+body{padding-top:56px!important}

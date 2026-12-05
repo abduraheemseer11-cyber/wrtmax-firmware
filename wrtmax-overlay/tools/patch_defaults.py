@@ -7,7 +7,7 @@ D={
  "dhcp_enable_x":"0","hw_nat_mode":"1","sshd_enable":"0","telnetd":"0","telnetd_enable":"0",
  "rt_country_code":"PA","rt_ssid":"AbduRaheem_2G","rt_channel":"6","rt_HT_BW":"0","rt_ap_isolate":"1","rt_auth_mode":"open",
  "wl_country_code":"PA","wl_ssid":"AbduRaheem_5G","wl_channel":"36","wl_HT_BW":"1","wl_ap_isolate":"1","wl_auth_mode":"open",
- "snmpd_enable":"1","snmpd_ro":"wrtmax-ro","snmpd_community":"wrtmax-ro","http_proto":"0",
+ "snmpd_enable":"1","snmpd_ro":"wrtmax-ro","snmpd_community":"wrtmax-ro","http_proto":"0","preferred_lang":"EN",
 }
 W={
  "wrtmax_mode":"ap","wrtmax_lan_ip":"192.168.1.20","wrtmax_lan_mask":"255.255.255.0","wrtmax_gateway":"192.168.1.1","wrtmax_ssid2":"AbduRaheem_2G",

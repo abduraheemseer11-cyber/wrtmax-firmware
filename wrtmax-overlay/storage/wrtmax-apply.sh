@@ -14,6 +14,9 @@ if [ "$(g wrtmax_firstboot_done)" != "1" ]; then
   s wrtmax_firstboot_done 1; CHG=1
 fi
 
+# English UI once (user can change later in Administration)
+if [ "$(g wrtmax_lang_set)" != "1" ]; then s preferred_lang EN; s wrtmax_lang_set 1; CHG=1; fi
+
 set_if lan_ipaddr  "$(gd wrtmax_lan_ip 192.168.1.20)"
 set_if lan_netmask "$(gd wrtmax_lan_mask 255.255.255.0)"
 set_if rt_ssid "$(gd wrtmax_ssid2 AbduRaheem_2G)"; set_if wl_ssid "$(gd wrtmax_ssid5 AbduRaheem_5G)"

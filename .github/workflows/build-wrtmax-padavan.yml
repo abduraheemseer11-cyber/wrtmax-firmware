@@ -68,6 +68,14 @@ jobs:
           grep -rn "started_script\|post_wan_script\|wrtmax" $T/user/rc/*.c | head -40 >> $D
           echo "== lan/ssid defaults ==" >> $D
           grep -n "lan_ipaddr\|rt_ssid\|wl_ssid\|DEF_LAN\|DEF_WLAN" $T/user/shared/defaults.c | head -30 >> $D
+          echo "== dict files ==" >> $D; find $T/user/www -name '*.dict' | head -20 >> $D
+          grep -n "preferred_lang" $T/user/shared/defaults.c >> $D
+          echo "== SSID validation (js) ==" >> $D
+          grep -rn "validate_string_ssid\|function validate_ssid\|isSSID" $T/user/www/n56u_ribbon_fixed/*.js | head -20 >> $D
+          echo "== SSID filtering (C) ==" >> $D
+          grep -rniE "isprint|isascii|0x7[ef]|>= *0x80" $T/user/httpd/*.c $T/user/rc/ralink*.c $T/user/shared/*.c 2>/dev/null | grep -i ssid | head -20 >> $D
+          echo "== menu data (js) ==" >> $D
+          grep -rn "menuL1_link\|tablink\|show_menu" $T/user/www/n56u_ribbon_fixed/state.js | head -10 >> $D
           cat $D
       - uses: actions/upload-artifact@v4
         if: always()
