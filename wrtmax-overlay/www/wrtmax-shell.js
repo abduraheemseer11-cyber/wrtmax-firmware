@@ -4,6 +4,11 @@
   'use strict';
   var d = document, path = (location.pathname.split('/').pop() || 'index.asp');
   function ready(fn) { if (d.readyState !== 'loading') fn(); else d.addEventListener('DOMContentLoaded', fn); }
+  function ensureViewport() {
+    var m = d.querySelector('meta[name="viewport"]');
+    if (!m) { m = d.createElement('meta'); m.name = 'viewport'; (d.head || d.documentElement).appendChild(m); }
+    m.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover');
+  }
   function clean(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
   function hrefOf(a) { var h = a.getAttribute('href') || ''; if (!h || /^(javascript:|#)/i.test(h)) return ''; return h.charAt(0) === '/' ? h : '/' + h; }
   function hideChineseLanguageChoices() {
@@ -59,6 +64,7 @@
     return 'Other settings';
   }
   ready(function () {
+    ensureViewport();
     d.documentElement.classList.add('wrtmax-ui'); d.title = 'WrtMax';
     relaxSSIDValidators(); window.addEventListener('load', relaxSSIDValidators);
     hideChineseLanguageChoices();
@@ -101,9 +107,18 @@
     drawer.appendChild(makeItem('Log out', '/Logout.asp', false));
     function toggle(force) { var open = typeof force === 'boolean' ? force : !drawer.classList.contains('open'); drawer.classList.toggle('open', open); scrim.classList.toggle('open', open); d.body.classList.toggle('wm-menu-open', open); }
     d.getElementById('wm-btn').onclick = function () { toggle(); }; scrim.onclick = function () { toggle(false); };
-    if (window.matchMedia && window.matchMedia('(min-width: 1000px)').matches) toggle(true);
+    /* Keep the drawer closed on all screen sizes; the hamburger opens it. */
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggle(false); });
-    d.querySelectorAll('.footer,#footer,.model-name,.brand img,#logo').forEach(function (n) { n.classList.add('wm-hidden-chrome'); });
+    d.querySelectorAll('.footer,#footer,.model-name,.brand img,#logo,#Logo,#TopBanner,#topbanner,.navbar-brand,.header-logo,[class*=padavan i],[id*=padavan i]').forEach(function (n) { n.classList.add('wm-hidden-chrome'); });
+    d.querySelectorAll('img').forEach(function (img) {
+      var sig = ((img.getAttribute('src') || '') + ' ' + (img.getAttribute('alt') || '') + ' ' + (img.getAttribute('title') || '')).toLowerCase();
+      if (/padavan|asus|rt-n56u/.test(sig)) img.classList.add('wm-hidden-chrome');
+    });
+    d.querySelectorAll('a,span,div,h1,h2').forEach(function (n) {
+      if (n.children.length > 3) return;
+      var t = clean(n.textContent).toLowerCase();
+      if (/^(padavan|padavan firmware|asus router)$/.test(t)) n.classList.add('wm-hidden-chrome');
+    });
     if (window.WM_I18N) WM_I18N.init();
   });
 })();

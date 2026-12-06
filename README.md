@@ -44,3 +44,11 @@ This repository is an overlay/build project and has not been validated on a phys
 - `wrtmax-overlay/www/` – Quick Setup, WrtMax navigation shell, translations and theme.
 - `wrtmax-overlay/tools/` – source-tree patchers for Padavan defaults, variables, reset/boot hooks and build options.
 - `wrtmax-overlay/storage/` – WrtMax runtime scripts embedded into the firmware.
+
+
+## Responsive WrtMax UI update
+- Adds a device-width viewport to every ASP page, including legacy settings pages.
+- Keeps the WrtMax navigation drawer closed by default on desktop and mobile so content uses the available width.
+- Hides common Padavan/ASUS legacy logo and chrome selectors without removing original ASP/CGI settings handlers.
+- Adds mobile-first layout rules for forms, tables, tabs, buttons, and Quick Setup.
+- Original Padavan settings handlers remain the backend; the visible shell is WrtMax rather than a rewrite of every backend form.

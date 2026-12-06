@@ -8,3 +8,33 @@
 .wm-stock-nav-hidden,.wm-hidden-chrome{display:none!important}.container,.container-fluid{max-width:1440px;margin-left:auto!important;margin-right:auto!important}.container-fluid>.row-fluid,.row-fluid{margin-left:0!important}.box,.well,.tab-content,.content,.form-table,.table,.alert,.panel{border:1px solid var(--wm-line)!important;border-radius:13px!important;background:var(--wm-panel)!important;box-shadow:var(--wm-shadow)}.box,.well{padding:16px!important}.table{overflow:hidden}h1,h2,h3,.legend{color:#211747!important;font-weight:750!important}h1{font-size:24px!important}h2{font-size:19px!important}h3{font-size:16px!important}label{color:#34405a;font-weight:650}input[type=text],input[type=password],input[type=number],input[type=email],input[type=url],select,textarea{max-width:100%;min-height:38px;padding:8px 10px!important;border:1px solid #d7ddeb!important;border-radius:8px!important;background:#fff!important;color:#172033!important;box-shadow:none!important}input:focus,select:focus,textarea:focus{outline:0!important;border-color:#8875df!important;box-shadow:0 0 0 3px rgba(109,85,217,.13)!important}input[type=checkbox],input[type=radio]{accent-color:var(--wm-brand);transform:scale(1.08)}button,.btn,.btn-primary,.btn-success,.btn-info,input[type=submit],input[type=button]{border:0!important;border-radius:8px!important;background:var(--wm-brand)!important;background-image:none!important;color:#fff!important;padding:9px 14px!important;font-weight:700!important;cursor:pointer}button:hover,.btn:hover,input[type=submit]:hover{background:var(--wm-brand2)!important}a{color:var(--wm-brand)}table{max-width:100%}th{background:#f4f2fc!important;color:#30235e!important}td,th{border-color:var(--wm-line)!important;padding:9px!important}img{max-width:100%;height:auto}pre,code{max-width:100%;overflow:auto}
 body.wm-login{padding:20px!important;min-height:100vh;background:radial-gradient(circle at 50% 30%,#5944a5,#211747 65%,#100b22)!important}body.wm-login #wm-top,body.wm-login #wm-drawer{display:none!important}body.wm-login .wm-logo{display:block;margin:35px auto 20px;width:190px;max-width:60vw;filter:drop-shadow(0 8px 22px rgba(0,0,0,.35))}
 [dir=rtl] #wm-drawer{left:auto;right:0;transform:translateX(105%)}[dir=rtl] #wm-drawer.open{transform:translateX(0)}[dir=rtl] .wm-nav-link.active{box-shadow:inset -3px 0 #a99aff}[dir=rtl] .wm-nav-heading{text-align:right}[dir=rtl] body{direction:rtl}
+
+
+/* WrtMax responsive layout and legacy-brand suppression. */
+html,body{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}
+.wm-legacy-brand,.wm-legacy-header,.wm-legacy-logo,#TopBanner,#topbanner,#logo,#Logo,#logo1,#brand,#Brand,#header .logo,#header .brand,.header-logo,.navbar-brand,a[href*="padavan"],img[src*="padavan" i],img[alt*="padavan" i],*[class*="padavan" i],*[id*="padavan" i]{display:none!important}
+.wm-stock-nav-hidden,.wm-hidden-chrome{display:none!important}
+#wm-top{width:100%;max-width:100vw}#wm-drawer{max-width:88vw}#wm-scrim{touch-action:pan-y}
+#content,#main,#mainContent,#MainContent,.main-content,.main_content,#container,.container,.container-fluid,.content,.content-wrapper,#contentArea,#content_area,.page-content{width:auto!important;max-width:100%!important;min-width:0!important}
+table{max-width:100%!important}.table,.form-table,.table-responsive,.tab-content,fieldset,.box,.well,.panel,.content,.row,.row-fluid{min-width:0!important;max-width:100%!important}
+input,select,textarea,button{max-width:100%}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:767px){
+ body{padding:68px 10px 18px!important;font-size:14px!important}
+ #wm-top{height:56px!important;padding:0 10px!important;gap:9px!important}
+ #wm-top button{flex:0 0 38px;width:38px!important;height:38px!important}
+ #wm-top img{width:29px!important;height:29px!important}#wm-top strong{font-size:17px!important}
+ #wm-top .wm-lang{gap:2px!important}#wm-top .wm-lang a{padding:6px 7px!important;font-size:12px!important}
+ #wm-drawer{top:56px!important;bottom:0!important;width:min(86vw,320px)!important;padding:10px 9px 22px!important}
+ #wm-scrim{inset:56px 0 0!important}h1{font-size:20px!important}h2{font-size:17px!important}h3{font-size:15px!important}
+ .box,.well,.panel,.card{padding:12px!important;border-radius:10px!important}
+ .form-table,.table,.table-responsive{display:block!important;width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+ table{min-width:0!important}td,th{padding:7px 6px!important}
+ .row,.form-group{display:flex!important;flex-wrap:wrap!important}.row label,.form-group label{width:100%!important;max-width:100%!important}
+ .row input[type=text],.row input[type=password],.row select,input[type=text],input[type=password],input[type=number],input[type=email],input[type=url],select,textarea{width:100%!important;min-width:0!important}
+ .btn,button,input[type=submit],input[type=button]{min-height:40px}
+ #qs{width:100%!important;max-width:100%!important;margin:8px auto!important;padding:0!important}
+ #qs .modes{grid-template-columns:repeat(2,minmax(0,1fr))!important}#qs .mode{padding:15px 8px!important;font-size:13px!important}
+ #qs .tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}#qs .tabs button{min-width:0!important;padding:9px 5px!important;font-size:12px!important}
+ #qs .row label{width:100%!important}
+}
+@media(max-width:380px){#wm-top strong{font-size:15px!important}#wm-top .wm-lang a{padding:5px!important}#qs .modes{grid-template-columns:1fr!important}}

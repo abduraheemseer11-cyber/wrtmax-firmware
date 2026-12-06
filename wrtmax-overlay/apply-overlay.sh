@@ -17,13 +17,23 @@ while IFS= read -r -d '' f; do
   n=$(basename "$f" | tr '[:upper:]' '[:lower:]')
   case "$n" in cn*.dict|zh*.dict|chinese*.dict) rm -f "$f"; echo "Removed Chinese language dictionary: $n";; esac
 done < <(find "$WWW" -type f -print0)
-# inject css/js into every page
+# Inject responsive viewport and WrtMax shell into every ASP page.
 for f in "$WWW"/*.asp; do
-  grep -q wrtmax-shell.js "$f" && continue
-  sed -i 's#</head>#<link rel="stylesheet" href="/wrtmax.css"><script src="/wrtmax-i18n.js"></script><script src="/wrtmax-shell.js"></script></head>#I' "$f"
+  if ! grep -qi 'name="viewport"' "$f"; then
+    sed -i 's#</head>#<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"></head>#I' "$f"
+  fi
+  if ! grep -q 'wrtmax-shell.js' "$f"; then
+    sed -i 's#</head>#<link rel="stylesheet" href="/wrtmax.css"><script src="/wrtmax-i18n.js"></script><script src="/wrtmax-shell.js"></script></head>#I' "$f"
+  fi
 done
-# branding text
-grep -rIl -e "ASUS" -e "Padavan" "$WWW" --include=*.asp --include=*.js 2>/dev/null | xargs -r sed -i 's/Padavan/WrtMax/g'
+# Replace common legacy logo filenames with WrtMax artwork where present.
+for logo in logo.gif logo.jpg padavan.png padavan.gif asus_logo.png; do
+  [ ! -f "$WWW/$logo" ] || cp "$HERE/assets/logo.png" "$WWW/$logo"
+done
+# Replace legacy product/firmware branding in rendered text and script labels.
+grep -rIl -e "Padavan" -e "ASUS" "$WWW" --include=*.asp --include=*.js --include=*.css 2>/dev/null | while IFS= read -r f; do
+  sed -i 's/Padavan/WrtMax/g; s/ASUS/WrtMax/g' "$f"
+done
 
 echo "[3/6] NVRAM defaults + variables"
 python3 "$HERE/tools/patch_defaults.py" "$TR"
